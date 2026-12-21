@@ -12,27 +12,145 @@ function coords(a,b,z){let l=lat*rad;return [Math.asin(Math.min(1,Math.max(-1,b*
 function draw(){
 if(!map)return
 for(let [k,a,b,z] of pixels){
-let [p,q]=coords(a,b,z),m=4*(Math.min(img.height-1,Math.floor((90-p)/180*img.height))*img.width+Math.floor((180+q)/360*img.width)),v=frame.data,f=.79+.23*b-.15*a,h=135*(1-z)**4
+let [p,q]=coords(a/zoom,b/zoom,zoom===1?z:Math.sqrt(1-(a*a+b*b)/(zoom*zoom))),m=4*(Math.min(img.height-1,Math.floor((90-p)/180*img.height))*img.width+Math.floor((180+q)/360*img.width)),v=frame.data,f=.79+.23*b-.15*a,h=135*(1-z)**4
 v[k]=map[m]*f+h*.42;v[k+1]=map[m+1]*f+h*.8;v[k+2]=map[m+2]*f+h+9;v[k+3]=255}
 ctx.putImageData(frame,0,0)
-if(document.body.className){let [p,q]=places[selected],l=(q-lon)*rad,u=p*rad,w=lat*rad
-if(Math.sin(u)*Math.sin(w)+Math.cos(u)*Math.cos(l)*Math.cos(w)>0){ctx.beginPath();ctx.arc(280+280*Math.cos(u)*Math.sin(l),280-280*(Math.sin(u)*Math.cos(w)-Math.cos(u)*Math.cos(l)*Math.sin(w)),9,0,7);ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='gold';ctx.fill()}}}
-cv.onpointerdown=e=>{drag=[e.clientX,e.clientY,lon,lat];cv.setPointerCapture(e.pointerId)}
-cv.onpointermove=e=>{if(!drag)return;lon=(drag[2]+(drag[0]-e.clientX)*150/cv.clientWidth+3600)%360;lat=Math.max(-88,Math.min(88,drag[3]+(e.clientY-drag[1])*150/cv.clientWidth));draw()}
-cv.onpointercancel=()=>drag=null
-cv.onpointerup=e=>{if(!drag)return;let click=Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5;drag=null;if(!click)return
-let r=cv.getBoundingClientRect(),a=2*(e.clientX-r.left)/r.width-1,b=1-2*(e.clientY-r.top)/r.height
-if(a*a+b*b>1)return
-let [p,q]=coords(a,b,Math.sqrt(1-a*a-b*b)),score=-2
-for(let k of codes){let [u,v]=places[k],s=Math.sin(p*rad)*Math.sin(u*rad)+Math.cos(p*rad)*Math.cos(u*rad)*Math.cos((q-v)*rad);if(s>score){score=s;selected=k}}
-atlas()}
+markers()}
+let zoom=1,focusPin=null,visible=[],pending=false
+const pins=[]
+function pin(code,name,p,q,walk){
+ let item=pins.find(o=>o.code===code&&o.name===name)
+ if(!item){item={code,name,p,q,walks:[]};pins.push(item)}
+ if(walk)item.walks.push(walk)
+}
+const indianPoints=[
+[23.89,70.22],[20.19,85.84],[23.48,77.74],[25.61,85.14],[26.15,91.74],[33.75,75.22],[10.78,79.13],[34.22,77.17],[28.61,77.21],[26.94,94.77],[15.34,76.46],[11.26,75.78],[15.5,73.91],[15.34,76.46],[29.39,76.97],[27.09,77.66],[17.39,78.49],[28.61,77.21],[18.23,73.45],[27.59,91.86],[26.91,75.79],[18.52,73.86],[23.78,88.26],[11.94,79.81],[31.62,74.88],[20.18,85.62],[25.5,91.6],[24.87,87.59],[28.98,77.71],[28.61,77.21],[19.08,72.88],[24.82,93.94],[22.57,88.36],[11.67,92.74],[19.1,82.02],[31.62,74.88],[17.7,82.3],[20.89,72.8],[30.8,78.2],[19.08,72.88],[28.61,77.21],[31.1,77.17],[23.83,91.28],[28.61,77.21],[30.73,76.78],[10.57,72.64],[15.49,73.83],[25.67,94.11],[27.33,88.61],[23.73,92.72],[28.61,77.21],[23.34,85.31],[17.39,78.49],[20.4,72.83],[13.73,80.23]]
+events.forEach((e,i)=>pin('IN',e[1]==='Delhi'?'Delhi':e[2],...indianPoints[i],e))
+for(let k of codes){
+ let [p,q,z]=places[k]
+ pin(k,z.split('/').pop().replaceAll('_',' '),p,q)
+}
+for(let row of `IN Chennai 13.08 80.27
+IN Bengaluru 12.97 77.59
+IN Jabalpur 23.18 79.95
+IN Varanasi 25.32 82.97
+IN Agra 27.18 78.01
+IN Ahmedabad 23.02 72.57
+IN Srinagar 34.08 74.79
+IN Kochi 9.93 76.27
+IN Lucknow 26.85 80.95
+IN Udaipur 24.58 73.68
+IN Mysuru 12.3 76.64
+IN Bhopal 23.26 77.41
+US Washington 38.9 -77.04
+US Los_Angeles 34.05 -118.24
+US San_Francisco 37.77 -122.42
+CN Beijing 39.9 116.4
+AU Canberra -35.28 149.13
+AU Sydney -33.87 151.21
+CA Ottawa 45.42 -75.7
+CA Vancouver 49.28 -123.12
+BR Brasília -15.79 -47.88
+BR Rio_de_Janeiro -22.91 -43.17
+JP Kyoto 35.01 135.77
+ZA Cape_Town -33.92 18.42
+EG Alexandria 31.2 29.92
+IT Venice 45.44 12.33
+TR Ankara 39.93 32.86
+RU Moscow 55.75 37.62
+ES Barcelona 41.39 2.17`.split('\n')){
+ let [k,n,p,q]=row.split(' ');pin(k,n.replaceAll('_',' '),+p,+q)
+}
+function project(o){
+ const u=o.p*rad,l=(o.q-lon)*rad,w=lat*rad
+ if(Math.sin(u)*Math.sin(w)+Math.cos(u)*Math.cos(l)*Math.cos(w)<=0)return null
+ return [280+280*zoom*Math.cos(u)*Math.sin(l),280-280*zoom*(Math.sin(u)*Math.cos(w)-Math.cos(u)*Math.cos(l)*Math.sin(w))]
+}
+function markers(){
+ visible=[]
+ const active=document.body.classList.contains('atlas')?focusPin:null
+ for(let o of [active,...pins]){
+  if(!o)continue
+  let xy=project(o);if(!xy)continue
+  let [x,y]=xy
+  if(Math.hypot(x-280,y-280)>268||visible.some(v=>Math.hypot(x-v.x,y-v.y)<(zoom===1?29:19)))continue
+  visible.push({x,y,o})
+  ctx.beginPath();ctx.arc(x,y,o===active?10:o.walks.length?7:5,0,7)
+  ctx.fillStyle=o===active?'white':o.walks.length?'#ffd16b':'#93e3fa'
+  ctx.strokeStyle='#071933';ctx.lineWidth=3;ctx.fill();ctx.stroke()
+ }
+ let a=visible[0]
+ if(active&&a?.o===active){
+  ctx.font='bold 22px Georgia'
+  let width=ctx.measureText(active.name).width+24
+  let x=Math.max(4,Math.min(556-width,a.x-width/2)),y=a.y<65?a.y+16:a.y-52
+  ctx.fillStyle='#07152eee';ctx.fillRect(x,y,width,36);ctx.fillStyle='#ffe2a2';ctx.fillText(active.name,x+12,y+25)
+ }
+}
+function redraw(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;draw()})}}
+function scaleGlobe(value){zoom=Math.max(1,Math.min(24,value));$('#scale').textContent=+zoom.toFixed(1)+'×';redraw()}
+const touches=new Map()
+function distance(){let [a,b]=touches.values();return Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))}
+cv.onwheel=e=>{e.preventDefault();scaleGlobe(zoom*Math.exp(-e.deltaY*.002))}
+cv.onpointerdown=e=>{
+ touches.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId)
+ drag=touches.size===1?[e.clientX,e.clientY,lon,lat]:null
+}
+cv.onpointermove=e=>{
+ if(!touches.has(e.pointerId))return
+ let prev=touches.size===2?distance():0
+ touches.set(e.pointerId,[e.clientX,e.clientY])
+ if(prev)return scaleGlobe(zoom*distance()/prev)
+ if(!drag)return
+ let factor=115/cv.clientWidth/zoom
+ lon=(drag[2]+(drag[0]-e.clientX)*factor/Math.max(.2,Math.cos(lat*rad))+3600)%360
+ lat=Math.max(-89,Math.min(89,drag[3]+(e.clientY-drag[1])*factor));redraw()
+}
+cv.onpointercancel=e=>{touches.delete(e.pointerId);drag=null}
+cv.onpointerup=e=>{
+ touches.delete(e.pointerId)
+ if(!drag)return
+ let click=Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<5;drag=null;if(!click)return
+ let r=cv.getBoundingClientRect(),x=560*(e.clientX-r.left)/r.width,y=560*(e.clientY-r.top)/r.height
+ if(Math.hypot(x-280,y-280)>280)return
+ let nearest=visible.map(v=>[Math.hypot(v.x-x,v.y-y),v.o]).sort((a,b)=>a[0]-b[0])[0]
+ if(nearest&&nearest[0]<24)return atlas(nearest[1])
+ let a=(x-280)/280/zoom,b=(280-y)/280/zoom
+ let [p,q]=coords(a,b,Math.sqrt(Math.max(0,1-a*a-b*b)))
+ lon=q;lat=p;scaleGlobe(zoom*1.6)
+}
+$('#plus').onclick=()=>scaleGlobe(zoom*1.6)
+$('#minus').onclick=()=>scaleGlobe(zoom/1.6)
+$('#scale').onclick=()=>{lat=focusPin?.p??20;lon=focusPin?.q??45;scaleGlobe(1)}
 const titles=['Observatory','Archive','History','Simulation']
 function reset(){clearTimeout(timer);dlg.close();document.body.className='';room=0;walker.style.transition='';x=50;y=10;move();draw();highlight()}
 function highlight(){[...nav.children].forEach((b,i)=>b.classList.toggle('active',i===room))}
 function show(html){article.innerHTML=html;if(!dlg.open)dlg.showModal()}
-function atlas(){reset();document.body.className='atlas';dlg.show();article.innerHTML='<h1>Earth</h1><select aria-label="Country">'+codes.map(k=>'<option value="'+k+'">'+names.of(k)+'</option>').join('')+'</select><section></section>'
-let s=$('select');s.value=selected;s.onchange=()=>{selected=s.value;[lat,lon]=places[selected];draw();$('section').innerHTML='<p>Map reference · '+places[selected][2].replaceAll('_',' ')+'</p><p>'+lat+'° latitude &nbsp; '+lon+'° longitude</p><small>Illustrated globe. Clicks select the nearest time-zone reference point. Use the list for exact selection.</small><p><a target="_blank" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(names.of(selected))+'">Read about '+names.of(selected)+'</a></p><button id=read>View history</button>';if(selected==='IN')$('section').insertAdjacentHTML('afterbegin','<a class=visit href=india.html>Explore India · Timeline and walks</a>');$('#read').onclick=()=>{let n=names.of(selected);reset();enter(2,n)}};s.onchange()}
-$('#explore').onclick=atlas
+function atlas(o){
+ if(!document.body.classList.contains('atlas')){reset();document.body.className='atlas';dlg.show()}
+ focusPin=o;selected=o.code;lat=o.p;lon=o.q;draw()
+ article.innerHTML='<h1></h1><div id="nation"></div><input id="findPlace" placeholder="Find a city or country" aria-label="Find a city or country"><div id="matches"></div><select aria-label="Place"></select><section></section>'
+ $('article h1').textContent=o.name
+ $('#nation').textContent=names.of(selected)+' · '+Math.abs(lat).toFixed(2)+(lat<0?'° S':'° N')+' · '+Math.abs(lon).toFixed(2)+(lon<0?'° W':'° E')
+ let s=$('select'),input=$('#findPlace')
+ function list(){
+  s.replaceChildren()
+  let query=input.value.trim().toLowerCase()
+  pins.forEach((v,i)=>{
+   let label=names.of(v.code)+' · '+v.name
+   if((label+' '+v.walks.map(w=>w[2]).join(' ')).toLowerCase().includes(query))s.add(new Option(label,i,false,v===o))
+  })
+  $('#matches').textContent=query?s.length+' matches':''
+  s.disabled=!s.length;if(query&&s.length){s.insertBefore(new Option('Choose a match',''),s.firstChild);s.selectedIndex=0}
+ }
+ list();input.oninput=list
+ s.onchange=()=>{if(s.value!=='')atlas(pins[s.value])}
+ input.onkeydown=e=>{if(e.key==='Enter'&&s.length)atlas(pins[s.value||s.options[1]?.value])}
+ $('section').innerHTML=o.walks.map(([y,r,c,t,p,w])=>'<a class="visit" href="delhi.html?scene='+w+'&year='+y+'">'+(y<0?-y+' BCE':y)+' · '+t+'</a>').join('')+(selected==='IN'?'<a href="india.html">All India walks</a>':'')+'<button id=read>Country history</button><small>Gold pins have 3D walks. Blue pins mark other places. Locations are approximate on this illustrated globe.</small>'
+ $('#read').onclick=()=>enter(2,names.of(selected))
+ dlg.scrollTop=0
+}
+$('#explore').onclick=()=>atlas(focusPin||pins.find(p=>p.name==='Delhi'))
 $('#close').onclick=reset;dlg.oncancel=e=>{e.preventDefault();reset()}
 const records=[
 ['India','1950','Constitution of India','The Constitution came into force on 26 January, establishing India as a republic.','https://legislative.gov.in/constitution-of-india/'],

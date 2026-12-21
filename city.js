@@ -611,6 +611,7 @@ function buildArchive(walk){
   B(side*4.65,0,44,1.3,.06,128,ivory)
   for(let i=0;i<11;i++){
    const z=i*10-5,x=side*4.25
+   if(i>=3)break
    if(i%2===0){tree(side*5.5,z,4+i%3);continue}
    R(x,0,z,.085,3,.06,iron)
    R(x,3,z,.16,.46,.24,jp?'eb553b':'ffdf8a')
@@ -663,7 +664,7 @@ function buildArchive(walk){
  for(const s of [-1,1]){
   for(let i=0;i<14;i++){
    const z=i*8-2
-   if([4,7,10,12].includes(i))continue
+   if([4,7,10,12,13].includes(i)||i===6||i===9&&usa)continue
    const x=s*(i<2?11:9),h=fr?10+i%3:jp?3+i%3:usa?5+i%2:4+i%4
    const paint=sa?['d66980','f2b854','47aca9','ac87bf'][i%4]:i%2?wall:trim
    lot(x,z,6,h,6,paint)
@@ -763,6 +764,7 @@ function expand(era=0){
    let lo=lanes[j]+3,hi=(lanes[j+1]||106)-3,mid=(lo+hi)/2
    for(let row=0;row<2;row++){
     let u=s*(row?25:10)
+    if(!row&&j===3)continue
     if((coastal&&s===1&&row)||(!row&&j===1)||(rural&&row&&j%2)){
      for(let k=-1;k<=1;k++)plant(u+random()*3,mid+k*4)
      continue
@@ -770,13 +772,6 @@ function expand(era=0){
     if(row&&high){ring(u,0,mid,5,6+random()*8,.4,'716761');walls.push([u-5,u+5,mid-5,mid+5]);continue}
     let count=hi-lo>11?2:1
     for(let k=0;k<count;k++)house(u+s*(random()-.5)*2,lo+(k+.5)*(hi-lo)/count,6+random()*2,(hi-lo)/count-1,s)
-    if(!row&&j===0){
-     for(let k=-1;k<=1;k++){
-      B(s*4.8,0,mid+k*2,.92,.85,1.7,wood,true)
-      B(s*4.8,2.25,mid+k*2,2.4,.15,2,pick([teal,gold,red]))
-      B(s*5.1,0,mid+k*2,.09,2.25,.09,wood)
-     }
-    }
    }
   }
   for(let j=0;j<10;j++){
@@ -795,7 +790,7 @@ function expand(era=0){
   B(u,3.6,square,5,.3,5,white);if(fort)dome(u,3.9,square,2);else ring(u,3.9,square,3.3,2,0,red)}
   for(let j=0;j<6;j++)plant(s*(5+j*4),99)
   if(high||rural)for(let j=0;j<4;j++)for(let k=0;k<5;k++)B(31*s,.01,27+j*20+k,6,.08,.75,k%2?'8f9c42':'577737')
-  if(modern&&!rural)for(let j=0;j<7;j++){let u=2.4*s,v=23+j*11;B(u,0,v,1.45,.7,3.5,pick([red,white,teal]),true);B(u,.7,v,1.3,.6,2,'405864')}
+  if(modern&&!rural)for(let j=0;j<3;j++){let u=3.4*s,v=[20,41,63][j];B(u,0,v,1.45,.7,3.5,pick([red,white,teal]),true);B(u,.7,v,1.3,.6,2,'405864')}
   if(fort)for(let j=0;j<3;j++)tower(31*s,30+j*24,7)
   if(stone&&!high)for(let j=0;j<8;j++)B(16*s,0,48+j*2,.5,3,.5,'b69164',true)
  
@@ -804,10 +799,240 @@ function expand(era=0){
  for(let s of [-1,1])B(s*4,0,103,2,7,3,stone?sandstone():red,true)
  B(0,6,103,10,1.6,3,white)
  function sandstone(){return 'af8967'}
- for(let [i,[a,b]] of [[-3,30],[3,44],[-3,60],[3,76],[-3,92],[15,23],[-16,89]].entries())person(a,b,0,i+5+era*2)
+ for(let [i,[a,b]] of [[-1.78,28],[3,44],[-3,60],[1.83,73],[-1.7,92],[15,23],[-16,89]].entries())person(a,b,0,i+5+era*2)
 }
 
-function addPeople(era=0){dressFor(era);expand(era);people.forEach(([x,z],i)=>{person(x,z,0,i+era*2);walls.push([x-.56,x+.56,z-.56,z+.56])})
+// District sets use the same geometry and collisions as the rest of the walk.
+// The avenue remains open through the middle of every set.
+let arrivals=[]
+function furnish(era){
+ const B=box,R=ring,P='ffedc4',ink='253044',oak='754326',grass='578444',brass='e6ac49'
+ const city=archiveScene?.[1],year=archiveScene?+archiveScene[3]:place==='delhi'?[1650,1911,1947,2026][era]:+events[idx][0]
+ const [cloth,trim]=archiveScene?archiveScene[6].slice(3):({
+  silk:['b52e56','107567'],maratha:['a34527','71355e'],court:['147669','a64b39'],mountain:['862f38','c99138'],indus:['a65832','d9ac6c'],woven:['303754','b43439'],bengal:['b33532','f4dfb2'],desert:['cf5442','f2b04d']
+ }[wardrobe]||[year<1800?'b46336':'22727b',year<1800?'c7a866':'bd4737'])
+ const colors=[cloth,trim,brass,'284469','963744','33776a',P]
+ const base=(u,v,w,d,h,col)=>{B(u,0,v,w,h,d,col,true);lots.push([u,v,w,d])}
+ function bench(u,v,w=2.6){
+  base(u,v,w,.67,.53,oak);B(u,.54,v,w+.14,.12,.78,trim)
+  B(u,.72,v+.34,w,.43,.1,oak)
+ }
+ function stall(u,v,tint){
+  for(const s of [-1,1])B(u+s*1.36,0,v,.1,2.83,.1,oak)
+  for(let i=-3;i<=3;i++){
+   const a=u+i*.438,c=i%2?tint:P
+   B(a,2.78,v-.55,.44,.12,2.05,c);B(a,2.55,v-1.54,.44,.26,.1,c)
+  }
+  base(u,v-.55,2.68,1,.8,oak);B(u,.8,v-.55,2.8,.08,1.12,P)
+ }
+ function books(u,v,paris){
+  const frame=paris?'245842':oak
+  stall(u,v,paris?frame:'bb482f')
+  B(u,.87,v,2.64,1.52,.18,frame)
+  for(let k=0;k<3;k++){
+   const y=.9+k*.488
+   B(u,y,v-.19,2.64,.055,.42,frame)
+   for(let i=0;i<13;i++){
+    const a=u-1.18+i*.196,h=.25+.043*((i*3+k)%5)
+    B(a,y+.054,v-.22,.176,h,.26,colors[(i+k*3)%7])
+    B(a,y+h-.025,v-.353,.14,.024,.014,brass)
+   }
+  }
+  for(let a of [-.88,.88])for(let k=0;k<4;k++){
+   B(u+a,.88+k*.078,v-.78,.55,.074,.44,colors[(k+2)%7])
+   B(u+a,.895+k*.078,v-1,.48,.045,.012,P)
+  }
+  for(let s of [-1,1]){
+   B(u+s*.192,.9,v-.79,.38,.081,.46,P)
+   for(let j=0;j<5;j++)B(u+s*.19,.945,v-.93+j*.063,.27,.009,.012,ink)
+  }
+ }
+ function grove(u,v,type){
+  B(u,0,v,.35,3.6,.35,oak,true)
+  if(type==='pine'){for(let j=0;j<3;j++)R(u,1.1+j*1.15,v,1.9-j*.33,2.75,0,j%2?'34725b':'205843');return}
+  R(u,1.9,v,.7,1.35,1.89,'406f37');R(u,3.25,v,1.89,1.75,.3,type==='chestnut'?'c17f32':'699046')
+  if(type==='fruit')for(let i=0;i<12;i++)B(u+1.63*cos(i*2.4),2.95+i%3*.17,v+1.63*sin(i*2.4),.23,.27,.24,i%2?'cf3434':brass)
+ }
+ function bed(u,v){
+  base(u,v,1.43,3,.29,'9a5940');B(u,.29,v,1.36,.14,2.9,grass)
+  for(let i=0;i<9;i++)B(u+(i%2?-.3:.3),.42,v-1.15+i*.29,.31,.21,.29,['f5ad33','f6e5cf','c03655'][i%3])
+ }
+ function garden(v,type){
+  for(const s of [-1,1]){
+   B(s*10,.025,v+2,16,.035,15,grass)
+   for(let j=0;j<3;j++){
+    grove(s*(4+j%2),v-1+j*5,type)
+    if(type==='fruit')grove(s*9,v+j*4,type)
+    else if(type!=='pine')bed(s*2.4,v+j*4)
+   }
+   if(type==='pine')for(let j=0;j<4;j++)R(s*(2.4+j*.4),0,v+j*2,.66,.54,.31,'686e72')
+  }
+ }
+ function flag(u,v){
+  R(u,0,v,.067,6,.067,iron)
+  ;['ef8d2e',P,'237343'].forEach((c,i)=>B(u+1.06,5.48-i*.47,v,2.12,.47,.04,c))
+  B(u+1.06,5.1,v,.24,.24,.058,'23447c')
+ }
+ const iron='33353c'
+ arrivals=[[0,14,0],[0,25,pi],[0,50,pi],[0,70,pi],[0,90,pi]]
+ for(let k=1;k<5;k++){
+  const name=districts[k],v=arrivals[k][1]+5
+  const lawn=['Public square','Market green','Civic square','Village green','Central square','Fountain square','Station plaza'].includes(name)
+  if(lawn)B(0,.025,v,13,.025,11,name.includes('green')?grass:'c8af8c')
+  if(name==='Garden path'||name==='Bungalow gardens'||name==='Pine gardens'||name==='Orchards'||name==='Chestnut gardens'||name==='Outer gardens'){
+   garden(v,name==='Pine gardens'?'pine':name==='Orchards'?'fruit':name==='Chestnut gardens'?'chestnut':wardrobe==='mountain'?'pine':'')
+   if(name==='Bungalow gardens'){
+    base(0,102,12,5,3.2,'ffe2ae')
+    for(let j=0;j<6;j++)B(0,3.15+j*.29,101,14-j*1.5,.31,8-j*.91,'ac4c31')
+    for(let j=-2;j<=2;j++){B(j*2.4,0,98,.22,3.26,.22,P);B(j*2.4,.6,99.45,1.2,1.7,.14,'285349')}
+   }
+   if(name==='Garden path')for(let z of [28,34]){for(let s of [-1,1])B(s*1.73,0,z,.16,3,.18,oak);B(0,3,z,4,.24,.46,grass)}
+   continue
+  }
+  if(name==='Quayside'||name==='Boat landing'){
+   const q=k===1?23:89
+   arrivals[k]=[22,q,pi/2]
+   for(let s of [-1,1]){
+    for(let j=0;j<4;j++)B(28+j*1.6,0,q+1.25*s,.22,1.15,.22,oak,true)
+    for(let j=0;j<3;j++)B(26+j*.99,0,q+s*2.4,.9,.7+j*.2,.94,k===1?oak:'b5a06f',true)
+    R(32,.26,q+s*4,.6,.6,1.12,oak)
+    B(32,.76,q+s*4,1.34,.22,4,trim)
+    if(k===4)B(32,1,q+s*4,.09,4,.09,oak)
+   }
+   continue
+  }
+  if(name==='Mountain overlook'){
+   for(let j=-3;j<=3;j++)B(j*7,0,116,7.4,10-Math.abs(j)*1.45,8,'636481')
+   for(let j=-5;j<=5;j++)B(j*1.3,0,99,.15,1.18,.15,oak)
+   B(0,1.14,99,13,.14,.15,oak,true);bench(3,96);bed(-3,95);continue
+  }
+  for(let s of [-1,1]){
+   const u=3.14*s
+   switch(name){
+   case 'Book market':case 'Bookstalls':
+    books(u,v,name==='Bookstalls')
+    if(city==='fifth'){B(s*8,.055,v+6,12,.05,4,'478e9a');B(s*8,0,v+4,12,.76,.3,'acaa93',true)}
+    else books(u,v+6,false)
+    break
+   case 'Print shops':
+    base(u,v,2.46,1,.96,oak)
+    for(let j of [-1,1])B(u+j,0,v,.21,2.9,.25,oak)
+    B(u,2.61,v,2.46,.26,.37,oak);R(u,1.41,v,.13,1.4,.13,iron)
+    B(u,1.58,v-.16,1.78,.2,.74,oak);B(u,2.05,v,1.68,.086,.1,iron);B(u,.97,v,1.8,.04,.85,P)
+    for(let i=0;i<5;i++)B(u,.97+i*.3,v+1,1.62,.26,.07,P)
+    break
+   case 'Timber workshops':
+    for(let j=0;j<6;j++)B(u,.16*j,v,2.75,.15,1,j%2?'daa665':oak,true)
+    for(let j of [-1,1])B(u+j,0,v+.55,.18,3.18,.19,oak)
+    B(u,3.11,v+.55,3.36,.25,.32,oak);B(u,1,v,.25,.35,.7,iron)
+    break
+   case 'Café terraces':
+    for(let j=0;j<2;j++){
+     const z=v+j*5
+     R(u,.01,z,.12,.86,.12,iron);R(u,.86,z,.81,.085,.81,P)
+     B(u,0,z,.06,2.97,.06,iron,true);R(u,2.48,z,1.58,.56,.11,j?P:'ba313b')
+     for(let d of [-1,1]){B(u+d,0,z,.42,.47,.52,oak,true);B(u+d*1.21,.45,z,.09,.53,.52,oak);R(u+d*.4,.95,z,.095,.15,.115,trim)}
+    }break
+   case 'Colourful terraces':case 'Brick row':case 'Residential lanes':{
+    const brick=name==='Brick row',cape=name==='Colourful terraces'
+    for(let j=0;j<3;j++){
+     const z=v+j*4,x=s*5.4,h=brick?5.2:cape?3.28:year<1500?2.5:3.6
+     base(x,z,3.2,3.86,h,brick?'994336':cape?['ee7c94','299e91','ffd04b'][s>0?j:2-j]:colors[(j+2)%7])
+     B(x,h,z,3.58,.21,4,P);B(s*3.75,0,z,.15,2,.96,oak)
+     for(let a of [-1,1]){B(s*3.74,1.05,z+a*1.12,.18,.91,.75,ink);B(s*3.65,.99,z+a*1.12,.25,.1,.89,P)}
+     if(brick){B(x,h+.2,z,3.3,1,3.85,ink);B(x,h+.7,z+1,.55,1.6,.5,'a4513b');for(let a of [-1,1])B(s*3.7,3.2,z+a,.22,1.36,.96,P)}
+     B(s*3.44,0,z,.71,.25,1.25,P)
+    }break}
+   case 'Shopping lane':case 'Community shops':case 'Market green':
+    stall(u,v,city==='postwar'?ink:cloth)
+    for(let j=-3;j<=3;j++){
+     if(city==='postwar'){
+      B(u+j*.35,1.99,v-1.41,.33,.55,.05,'2b486a')
+      R(u+j*.31,.89,v-.5,.108,.33,.13,j%2?P:trim)
+     }else R(u+j*.32,.88,v-.57,.151,.27,.14,colors[j+3])
+    }
+    if(city==='postwar')R(u,2.88,v,.29,.65,.29,'e24638')
+    if(city==='democracy')for(let j=0;j<4;j++)B(u,.93+j*.33,v+.02,2.4,.23,.29,colors[j])
+    break
+   case 'Station plaza':
+    base(s*4.54,v+2,5.8,3,3.5,'91644b')
+    B(s*4.54,3,v+2,6.5,.45,4.47,ink)
+    for(let j=-1;j<=1;j++)B(s*4.54+j*1.55,.72,v+.2,1.27,1.66,.19,'314351')
+    B(s*1.49,0,v+1,.21,4,.21,ink)
+    B(s*.55,.06,v+4,.088,.07,14,iron)
+    if(s===1){B(0,3.91,v+1,4,.55,.38,ink);B(0,4.26,v+.9,1.16,1.13,.28,P);B(0,4.75,v+.74,.09,.51,.08,ink);B(.16,4.75,v+.74,.39,.09,.08,ink)}
+    break
+   case 'Fountain square':
+    if(s===1){
+     const a=1.95
+     base(a,v,3.5,3.5,.29,'c1aba1')
+     for(let j=0;j<3;j++){const h=.3+j*.98,r=1.86-j*.61
+      R(a,h,v,r*.63,.35,r,'e9d6ad');R(a,h+.35,v,r,.055,r,'4ebdc6');R(a,h+.39,v,.22,.66,.15,P)
+      if(j)for(let i=0;i<9;i++)R(a+r*.93*cos(i*.698),h-.59,v+r*.93*sin(i*.698),.033,.98,.033,'86d6e3')
+     }
+    }else bench(u,v)
+    break
+   case 'Civic square':case 'Public square':
+    bench(u,v);bed(s*4.2,v+3)
+    if(city==='republic')flag(u,v+2)
+    else{B(u,0,v+1,.12,3,.16,oak);B(u,1.25,v+1,2.8,1.6,.18,ink)
+     for(let j=-1;j<=1;j++)B(u+j*.78,1.52,v+.89,.68,1.06,.08,colors[j+2])}
+    break
+   case 'Workshops':{
+    const pottery=year<800||wardrobe==='desert'
+    stall(u,v,cloth)
+    if(pottery||s<0&&year<1900){
+     for(let j=-2;j<=2;j++){
+      const a=u+j*.5,t=j%2?'cc7041':'994833'
+      R(a,.88,v-.58,.122,.285,.237,t);R(a,1.165,v-.58,.237,.185,.104,t);R(a,1.35,v-.58,.14,.05,.14,brass)
+     }
+    }else{
+     for(let j=-1;j<=1;j++)B(u+j,1,v,.085,1.4,.16,oak)
+     for(let j=0;j<8;j++)B(u,1+j*.165,v-.11,2.12,.154,.072,colors[(lookSeed+j)%7])
+     for(let j=0;j<4;j++)B(u,.89+j*.105,v-.7,1.44,.099,.54,colors[j])
+    }break}
+   case 'Hillside':case 'Mountain pass':
+    for(let j=0;j<3;j++){
+     const a=s*(5+j%2),z=v+j*3
+     R(a,.02,z,3,j+3+(k===4?4:0),.31,j%2?'83796d':'646262')
+     if(k===4&&[7,19,41,48].includes(idx))R(a,j+5.35,z,1,1.8,.07,'fff9ed')
+    }
+    if(k===1)for(let j=0;j<4;j++)B(u,j*.28,v+j,2.2,.31,1.03,j%2?grass:'92856b')
+    else for(let j=0;j<3;j++)R(s*1.92,j*.32,v,.62-j*.15,.32,.5-j*.14,'867769')
+    break
+   case 'Village green':
+    if(s===1)grove(u,v,'fruit')
+    else{
+     R(u,0,v,1,.89,1,'997152');R(u,.89,v,1,.03,1,'316373')
+     for(let j of [-1,1])B(u+j,0,v,.15,2.7,.15,oak,true)
+     B(u,2.59,v,2.38,.16,.15,oak);B(u,.95,v,.043,1.64,.044,brass)
+    }break
+   case 'Central square':
+    for(let j=0;j<3;j++)R(u,j*.33,v,1.1-j*.24,.34,.98-j*.24,year<1200?'b68c60':P)
+    if(year>=1950)flag(u,v)
+    else{R(u,1,v,.28,2.5,.21,trim);R(u,3.5,v,.55,.35,.33,brass)}
+    break
+   case 'Civic quarter':
+    base(s*4.6,v+3,5.8,4.8,4,P)
+    for(let j=0;j<4;j++)B(s*(2.3+1.5*j),0,v+.52,.33,4.3,.45,'b36440',true)
+    B(s*4.6,4.23,v+1,6.25,.5,2.87,trim);flag(u,v)
+    break
+   case 'Palace road':
+    for(let j=0;j<3;j++){
+     const z=v+j*4
+     base(s*2.9,z,1.32,1.5,5.25,cloth)
+     B(s*2.9,5.25,z,1.79,.38,1.85,P)
+     if(['silk','maratha'].includes(wardrobe))R(s*2.9,5.63,z,1.19,1.32,.2,trim)
+     else dome(s*2.9,5.63,z,.97)
+     if(s===1)B(0,4.58,z,5.2,.58,.83,trim)
+     B(s*2.9,2,z-.79,.65,2.39,.09,brass)
+    }break
+   default:throw Error('Unknown district '+name)
+   }
+  }
+ }
+}
+function addPeople(era=0){dressFor(era);expand(era);furnish(era);people.forEach(([x,z],i)=>{person(x,z,0,i+era*2);walls.push([x-.56,x+.56,z-.56,z+.56])})
 }
 addPeople()
 let world=data,ctx=hardware?null:canvas.getContext('2d')
@@ -881,6 +1106,7 @@ if(place==='delhi'){
     ][i])
     people[3].splice(2,2,...(i===0?['Scribe','I cut a reed pen at an angle to make both broad and narrow lines.']:['Bookseller','Our shelves carry books in several languages. People stop by to read the headlines.']))
     addPeople(i)
+    travel.replaceChildren(...districts.map((d,j)=>new Option(d,j)));zone=-1
     world=data;count=data.length/6;previous=''
     gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer)
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(world),gl.STATIC_DRAW)
@@ -907,7 +1133,13 @@ const travel=document.createElement('select')
 travel.id='travel';travel.setAttribute('aria-label','Travel to district')
 travel.innerHTML=districts.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')
 document.body.append(travel)
-travel.onchange=()=>{preview(false);x=0;z=[14,25,50,70,90][+travel.value];yaw=travel.value==='0'?0:Math.PI;pitch=archiveScene&&travel.value==="0"?.09:-.11;keys={};note.textContent=''}
+travel.onchange=()=>{
+ preview(false)
+ const k=+travel.value
+ ;[x,z,yaw]=arrivals[k]
+ pitch=k===0&&archiveScene?.09:k===4&&districts[k]==='Mountain pass'?.06:-.115
+ keys={};note.textContent=''
+}
 if(archiveScene){
  const pos=archiveWalks.indexOf(archiveScene)
  const next=archiveWalks[(pos+1)%archiveWalks.length]

@@ -298,10 +298,14 @@ const records=[
 ['France','1958','Fifth Republic','The Constitution of 4 October established the Fifth Republic.','https://www.conseil-constitutionnel.fr/en'],
 ['South Africa','1996','Constitution of South Africa','Nelson Mandela signed the Constitution in December. Most provisions took effect in February 1997.','https://www.justice.gov.za/constitution/'],
 ['India','1991','Economic reforms','India eased industrial licensing and began opening more sectors to foreign investment.','https://www.rbi.org.in/']]
+function walkLink(country){
+ const walk=archiveWalks.find(w=>w[0]===country)
+ return walk?'<a class="visit" href="delhi.html?scene='+walk[1]+'">Walk through '+walk[2]+' · '+walk[3]+' →</a>':''
+}
 function library(filter){if(room===2)return timelines(filter);
 show('<h1>'+titles[room]+'</h1><input placeholder="Search records" aria-label="Search records"><section></section>')
-let f=$('article input');f.value=filter;f.oninput=()=>{let list=records.filter(r=>(room===2||r[1]!=='1991')&&r.join(' ').toLowerCase().includes(f.value.toLowerCase())).sort((a,b)=>room===2?a[1]-b[1]:a[0].localeCompare(b[0]))
-$('section').innerHTML=list.map(([n,d,t,p,url])=>'<details><summary style="cursor:pointer;padding:15px 0;border-bottom:1px solid #fff3">'+(room===2?d+' · '+n:n+' · '+d)+' — '+t+'</summary><p>'+p+'</p><a target="_blank" href="'+url+'">Visit institution</a></details>').join('')||'No matching entries in this starter collection. <button onclick="library(\'\')">All records</button>'};f.oninput()}
+let f=$('article input');f.value=filter;f.oninput=()=>{let list=records.filter(r=>(room===2||r[1]!=='1991')&&norm(r.join(' ')+' '+(archiveWalks.find(w=>w[0]===r[0])?.[2]||'')).includes(norm(f.value.trim()))).sort((a,b)=>room===2?a[1]-b[1]:a[0].localeCompare(b[0]))
+$('section').innerHTML=list.map(([n,d,t,p,url])=>'<details><summary style="cursor:pointer;padding:15px 0;border-bottom:1px solid #fff3">'+(room===2?d+' · '+n:n+' · '+d)+' — '+t+'</summary><p>'+p+'</p><a target="_blank" href="'+url+'">Visit institution</a></details>'+walkLink(n)).join('')||'No matching entries in this starter collection. <button onclick="library(\'\')">All records</button>'};f.oninput()}
 // Branches are authored counterfactuals. Two decisions compose a timeline.
 const scenarios=[
  ['Republic Day is approaching. What if India postponed the Constitution’s start?','Keep the interim rules','Publish a transition timetable','Provinces have time to prepare, but rights under the new Constitution remain on hold.','People know when the new rules begin, but a tight deadline strains local offices.','Open district hearings','Train court clerks','Village petitions shape the transition. Disagreements over language slow consensus.','Courts prepare consistent procedures. Remote communities have less say in the rollout.'],
@@ -311,7 +315,7 @@ const scenarios=[
  ['What if South Africa extended negotiations over its 1996 constitution?','Reopen public submissions','Set a firm negotiating deadline','More communities submit proposals. Negotiators need time to reconcile them.','The drafting team narrows the remaining disputes. Some communities feel excluded.','Fund local legal advice','Launch a national information campaign','Local advisers help residents bring claims, but coverage is uneven.','More people hear about their rights, but practical legal support remains scarce.']
 ]
 function simulate(){
- show('<h1>Simulation</h1><a class="visit" href="india.html">Explore India · '+events.length+' historical walks →</a><h2>What if history changed?</h2><p>Choose a country, then make two decisions. Each choice reveals one imagined consequence.</p><small>Fictional scenarios, not forecasts.</small><section></section>')
+ show('<h1>Simulation</h1><a class="visit" href="india.html">Explore India · '+events.length+' historical walks →</a><h2>Archive walks</h2><small>Explore five artistic reconstructions. Walk up to a resident and press E to talk.</small>'+archiveWalks.map(w=>walkLink(w[0])).join('')+'<h2>What if history changed?</h2><p>Choose a country, then make two decisions. Each choice reveals one imagined consequence.</p><small>Fictional scenarios, not forecasts.</small><section></section>')
  records.slice(0,5).forEach(([country,date,title],i)=>{
   const b=document.createElement('button')
   b.textContent=country+' · '+date+' — '+title
@@ -322,7 +326,7 @@ function simulate(){
 }
 function branch(i,path){
  const [country,date,title,fact,url]=records[i],s=scenarios[i]
- show('<h1>'+country+' · '+date+'</h1><small>Historical record</small><p>'+fact+'</p><h2>'+s[0]+'</h2><section></section><button id="backSim">All simulations</button>')
+ show('<h1>'+country+' · '+date+'</h1>'+walkLink(country)+'<small>Historical record</small><p>'+fact+'</p><h2>'+s[0]+'</h2><section></section><button id="backSim">All simulations</button>')
  const panel=$('article section')
  path.forEach((choice,j)=>{
   const offset=j*4+choice
@@ -463,3 +467,5 @@ for(const left of [1.948,16.01,77.99,92.052]){
  shaft.append(drum)
  stageEl.insertBefore(shaft,stageEl.firstChild)
 }
+
+if(location.hash==='#archive')enter(1)

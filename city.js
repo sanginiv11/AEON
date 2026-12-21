@@ -601,7 +601,22 @@ function buildWorld(w){
    quad([x,4,z],[x+u-v*.41,4.6,z+v+u*.41],[x+u*2.5,3.5,z+v*2.5],[x+u+v*.41,4.6,z+v-u*.41],i%2?'3d8349':'629537')
   }
  }
- B(0,-.36,41,140,.35,156,soil)
+ const terrain=w.terrain||({rights:'river',democracy:'bay',postwar:'bay',fifth:'river',republic:'plains'})[kind]||(group==='high'?'crags':group==='tropic'?'bay':'hills')
+ const coast=['bay','reef','lake','river','fjord','gulf','cliffs'].includes(terrain)||style==='pier'
+ const flat=['gulf','reef','plains','river','dunes'].includes(terrain)
+ const ground=({gulf:'d5b891',reef:'e6d59e',dunes:'e1bd85',ice:'e2f1ff'})[terrain]||soil
+ B(0,-.36,41,140,.35,156,ground)
+ // Keep the relief beyond the walkable boundary, including along both flanks.
+ for(let j=-4;j<=4;j++){
+  const x=j*11, rise=({crags:25,cliffs:17,fjord:22,hills:10,ice:9,lake:7,dunes:3})[terrain]||1
+  const y=rise*(.6+rand()*.8),c=terrain==='dunes'?'d4a96d':terrain==='ice'?'b3cede':terrain==='crags'?'887768':'547369'
+  if(!coast||Math.abs(j)>1&&terrain!=='reef'&&terrain!=='gulf'){
+   if(terrain==='cliffs')B(x,0,-31,12,y,9,'846f60')
+   else R(x,-.1,-33,11,y,terrain==='dunes'?3:.2,c)
+  }
+  if(!flat)for(const side of [-1,1])R(side*45,0,45+j*13,11,y,terrain==='cliffs'?7:.3,c)
+ }
+
  if(remote){
   arrivals=[[0,14,0],[0,25,pi],[0,50,pi],[0,70,pi],[0,90,pi]]
   B(0,0,-30,156,.04,61,water);B(-36,0,56,61,.04,115,water)
@@ -621,10 +636,9 @@ function buildWorld(w){
   }
   return
  }
- const coast=['peak','pier'].includes(style)||['island','port','tropic'].includes(group)
  B(0,-.005,52,8,.024,115,year>=1950?'8e8980':'c4a485')
  if(coast)B(0,.01,-29,125,.024,48,water)
- for(let i=-4;i<=4;i++)peak(i*11,-31,4+rand()*15,8)
+
  function columns(z,h,n){
   for(let i=0;i<n;i++){
    const x=(i-(n-1)/2)*1.89
@@ -637,14 +651,90 @@ function buildWorld(w){
  }
  const h=7+seed%4
  switch(style){
+  case 'kabul': {
+   // A stepped citadel above the valley, with a gap between the two bastions.
+   for(let j=0;j<5;j++)B(0,j*1.1,-14,26-j*3,1.12,15-j*1.5,'947554',true)
+   B(0,5.5,-14,15,4,6,wall)
+   for(const side of [-1,1]){
+    R(side*7,5,-11,2.25,6.3,1.75,'a97447')
+    B(side*4,5.5,-10,5,3.6,2,'ce9865')
+    for(let i=0;i<5;i++)B(side*(2+i),9,-10,.53,.83,1.9,wall)
+   }
+   B(0,5.5,-10,2.9,2.7,1,wood)
+   for(let j=0;j<7;j++)B(0,j*.37,-4-j*.36,3,.38,.4,'af8c63',true)
+   break
+  }
+  case 'baku': {
+   const limestone='dac59d'
+   R(-1,0,-9,4.35,14,3.75,limestone)
+   walls.push([-5.5,3.5,-13.5,-4.5])
+   for(let j=0;j<16;j++){
+    const r=4.14-j*.019
+    R(-1,6+j*.5,-9,r,.22,r,'bda47f')
+   }
+   for(let j=0;j<8;j++)B(4+j*.5,0,-9,.6,14-j*.62,3.2-j*.25,limestone,true)
+   for(let j=0;j<4;j++)B(-1,2+j*3,-4.7-j*.12,.42,1.22,.28,glass)
+   R(-1,14,-9,3.82,.18,0,limestone)
+   for(let j=-10;j<=10;j++)B(j*1.5,0,-16,1.55,j%2?4:4.75,2,'c2aa85',true)
+   break
+  }
+  case 'kuwait': {
+   for(let j=0;j<12;j++)B(0,.04,-4-j*.48,2.7,.16,.45,wood)
+   for(const side of [-1,1]){
+    const a=side*6
+    for(let j=0;j<4;j++)B(a,j*.24,-11,4+j*.98,.25,1+j*.42,wood)
+    R(a,1,-11,.13,5,.08,wood)
+    quad([a,6,-11],[a+3,1.4,-11],[a-2,1.4,-11],[a,6,-11],stone)
+   }
+   if(year>=1979)for(const [a,y] of [[-4,21],[1,17],[5,12]]){
+    R(a,0,-20,.82,y,.04,'f6f4df')
+    if(a===5)continue
+    for(const level of a<0?[10,15]:[9]){
+     const size=level===15?1.3:2.1
+     for(let j=-5;j<5;j++){
+      const width=n=>size*Math.sqrt(1-n*n/25)
+      R(a,level+j*size/5,-20,width(j),size/5,width(j+1),j===2?glass:j%2?'288397':'54b5be')
+     }
+    }
+   }
+   break
+  }
+  case 'bridge':
+   B(0,.01,-10,44,.04,12,water)
+   for(let j=-10;j<=10;j++){
+    const y=3.6-j*j*.035
+    B(j,y,-9,1.04,.42,4,stone,true)
+    B(j,y+.42,-7.1,.23,.78,.24,trim)
+    if(j%5===0)B(j,0,-9,1.4,y,4,wall)
+   }break
+  case 'cape':
+   for(let j=0;j<7;j++)R(4+j*1.3,0,-11,4,2+j*.65,2,'867465')
+   R(6,3,-11,1.55,7,1,stone);R(6,10,-11,1.4,1.3,1.4,glass);R(6,11.3,-11,1.7,1,.1,trim)
+   break
   case 'pier':case 'peak':
+   if(style==='peak'&&!coast){
+    for(let j=-2;j<=2;j++)peak(j*9,-16,7+(seed+7*j+41)%15,7)
+    break
+   }
+   if(style==='peak'){
+    const count=1+seed%3
+    for(let j=0;j<count;j++)peak((j-(count-1)/2)*10,-21,8+(seed+j*5)%13,9)
+    if(terrain==='fjord'||terrain==='lake')break
+   }
    for(let j=0;j<19;j++)B(0,.04,-4-j*.45,3,.14,.42,wood)
    for(let s of [-1,1]){
     const a=s*5
     B(a,.08,-10,5,.74,2,trim);R(a,.8,-10,.09,6,.09,wood)
     quad([a,6.8,-10],[a-2.3,1,-10],[a+2.3,1,-10],[a,6.8,-10],stone)
-    if(style==='peak')peak(a*2,-20,h*2,9)
-    else{lot(a,-3,3,4,3,wall);R(a,4,-3,2.62,2,.12,roof)}
+    if(style==='pier'&&s===(seed%2?1:-1)){
+     if(terrain==='river'||terrain==='reef'){
+      for(let k of [-1,1])for(let p of [-1,1])B(a+k,0,-4+p,.21,3,.21,wood,true)
+      R(a,3,-4,2.52,1.5,.08,roof)
+     }else if(terrain==='gulf'){
+      lot(a,-4,3,5,3,wall)
+      for(let k=-1;k<=1;k++)B(a+k*.86,5,-4,.21,1.72,2,wall)
+     }else{lot(a,-4,3,h-3,3,wall);R(a,h-3,-4,2.62,2,.12,roof)}
+    }
    }break
   case 'pyramid':
    for(let i=0;i<16;i++)B(0,i*.67,-14,19-i*1.1,.69,19-i*1.1,wall,true)
@@ -663,7 +753,17 @@ function buildWorld(w){
    for(let s of [-1,1]){
     lot(5*s,-7,5,h,4,wall)
     for(let j=-2;j<=2;j++)B(5*s+j,h,-5,.57,.71,.65,trim)
-    if(style==='fort')R(s*7,0,-5,1.86,h+2,1.63,roof)
+    if(style==='fort'){
+     if(['crags','cliffs','hills'].includes(terrain)){
+      lot(s*7,-5,3,h+3,3,wall)
+      R(s*7,h+3,-5,2.55,w.house==='clay'?.3:3,.07,roof)
+     }else{
+      R(s*7,0,-5,1.86,h+2,1.63,wall)
+      walls.push([s*7-2,s*7+2,-7,-3])
+      R(s*7,h+2,-5,1.65,.15,0,trim)
+     }
+     for(let k=0;k<2+seed%4;k++)B(s*(9+k*2),0,-7-k*.65,2.1,h*.64,2,wall,true)
+    }
     else for(let j=0;j<9;j++)B(s*(2.5-j*.14),4+j*.32,-7,.2+.28*j,.34,4,trim)
    }
    B(0,6.8,-7,6,1.6,4,roof);break
@@ -674,7 +774,13 @@ function buildWorld(w){
    }break
   case 'dome':case 'pillars':
    lot(0,-12,15,6,6,wall);columns(-7,6,8)
-   if(style==='dome'){dome(0,6,-12,4.7);for(let s of [-1,1])R(s*9,0,-9,1,13,.32,stone)}
+   if(style==='dome'){
+    dome(0,6,-12,3.6+seed%3*.65)
+    for(let s of [-1,1]){
+     if(['HU','UA','VA','EC','XK'].includes(w.code)){lot(s*6,-10,3,8,3,wall);dome(s*6,8,-10,1.8)}
+     else R(s*9,0,-9,1,10+seed%7,.32,stone)
+    }
+   }
    else for(let j=0;j<9;j++)B(0,6.6+j*.32,-8,16-j*1.7,.33,6,stone)
    break
   case 'mill':
@@ -697,19 +803,110 @@ function buildWorld(w){
    else B(0,h-1,-5.94,1.5,2,.16,glass)
    for(let s of [-1,1])lot(s*6,-9,7,5,5,wall)
  }
- for(let s of [-1,1])for(let j=0;j<14;j++){
-  const z=j*8-2,x=s*(10+rand()*3)
-  if(j>=11||j===7){if(coast)palm(x,z);else peak(x,z,3+rand()*3,3);continue}
-  const height=group==='island'||style==='round'?2.6:3+Math.floor(rand()*(year>=1950?4:2))*2.6
-  lot(x,z,6,height,5,j%3?wall:stone)
-  if(group==='sand'||group==='steppe')B(x,height,z,6.3,.41,5.4,trim)
-  else for(let n=0;n<4;n++)B(x,height+n*.31,z,7-n*1.5,.33,5.8,roof)
-  B(x-s*3,0,z,.23,2,1.12,wood)
-  for(let y=1;y<height-1;y+=2.6)for(let a of [-1,1]){
-   B(x-s*3,y,z+a*1.6,.25,1.2,.97,glass);B(x-s*3.12,y,z+a*1.6,.19,.09,1.15,trim)
+ // Vary block spacing, setbacks and roof construction while leaving the central route clear.
+ const form=w.house||({rights:"brick",democracy:"stepped",postwar:"tile",fifth:"mansard",republic:"terrace"})[kind]||({east:'tiered',port:'brick',med:'mansard',high:'chalet',monsoon:'court',tropic:'veranda'})[group]||'tile'
+ const pitch=7.3+(seed%11)*.13, bend=seed%7+2
+ const canopy=['veranda','stilts','gallery','chalet'].includes(form)
+ const round=['felt','thatch'].includes(form)
+ // The approach frames the first view. Keep a clear route down its middle.
+ const side=seed%2?1:-1
+ const bays=2+seed%4
+ for(const sign of [-1,1]){
+  const a=sign*(4.5+(sign===side?.65:0))
+  const n=sign===side?bays:2
+  if(form==='wind'||form==='court'||form==='clay'||form==='stone'||form==='flat'){
+   const height=form==='wind'?6:form==='stone'?3.8:2.75
+   for(let j=0;j<n;j++){
+    const z=1+j*2.2
+    B(a,0,z,.44,height, .46,wall,true)
+    B(a,height,z,2,.29,2.3,form==='clay'?wood:stone)
+    if(form==='wind')for(let k=-1;k<=1;k++)B(a+k*.5,height+.28,z,.15,1.6,1.6,trim)
+    else for(let k=0;k<3;k++)B(a,height-.32*k,z+.22+k*.11,.49,.34,.5-k*.18,wall)
+   }
+  }else if(canopy||round||form==='turf'){
+   for(let j=0;j<n;j++){
+    const z=1+j*2.9
+    if(terrain==='reef'||terrain==='bay'||terrain==='gulf'){
+     if(j===0||sign!==side)palm(a,z)
+     else {B(a,.15,z,1.6,.36,2.5,wood,true);B(a,.52,z,.95,.08,2.2,stone)}
+    }else{
+     B(a,0,z,.24,2.5,.24,wood,true)
+     R(a,1.65,z,1.5,form==='turf'?3:1.3,.1,form==='turf'?'47664a':'71954a')
+    }
+   }
+  }else if(form==='stepped'||form==='brick'||form==='mansard'||form==='slate'){
+   for(let j=0;j<n;j++){
+    const z=1+j*2
+    B(a,0,z,.6,.82,.6,stone,true)
+    R(a,.82,z,.18,2.7,.14,trim)
+    R(a,3.52,z,.38,.62,.49,'ffdf9b');R(a,4.14,z,.55,.5,.02,trim)
+    if(j)B(a,.52,z-1,.13,.25,2,trim)
+   }
+  }else{
+   for(let j=0;j<n;j++){
+    const z=1+j*2.3
+    B(a,0,z,.18,3.75,.18,wood,true)
+    B(a,3.6,z,1.8,.15,.16,wood)
+    B(a,1.95,z,1.23,1.65,.08,j%2?trim:roof)
+    B(a,2.23,z,1.24,.12,.09,stone)
+   }
   }
-  if(coast)palm(x-s*4.6,z+2)
-  else if(j%2)peak(x+s*11,z,7+rand()*12,7)
+ }
+ for(const s of [-1,1])for(let j=0;j*pitch<108;j++){
+  const z=j*pitch-2+(s>0?seed%4:0),x=s*(10+1.4*sin(j/bend*3+s)+rand()*2)
+  if(z>85||Math.abs(z-55)<3){if(coast&&['reef','gulf','bay'].includes(terrain))palm(x,z);continue}
+  const width=4.6+rand()*2.6,d=pitch-1.2-rand()*1.6,front=x-s*width/2
+  const recent=year>=1970&&j%3===1
+  const h=recent?6+2.6*((seed+j)%5):round||form==='stilts'?2.8:3+Math.floor(rand()*(year>=1900?3:2))*2.6
+  const color=({stone:'cabda1',clay:'b48153',brick:'ae5e44',timber:'975b3b',turf:'553c2c',felt:'efe4cd'})[form]||(j%3?wall:stone)
+  if(round&&!recent){
+   R(x,0,z,2.5,h,2.5,color);R(x,h,z,3,form==='felt'?1:3,.35,form==='felt'?stone:'b38346')
+   B(x-s*2.46,0,z,.18,2,.98,wood)
+   walls.push([x-2.8,x+2.8,z-2.8,z+2.8]);lots.push([x,z,5,5]);continue
+  }
+  const lift=form==='stilts'&&!recent?1.4:0
+  if(lift){
+   for(const a of [-1,1])for(const b of [-1,1])B(x+a*width*.4,0,z+b*d*.4,.27,lift,.27,wood)
+   B(x,lift,z,width,h,d,color,true);lots.push([x,z,width,d])
+   for(let k=0;k<4;k++)B(front-s*k*.34,0,z,.36,lift-k*.33,1.4,wood,true)
+  }else lot(x,z,width,h,d,recent?'b5b6af':color)
+  const top=h+lift
+  if(recent||['court','flat','wind','clay','terrace','stone'].includes(form)){
+   B(x,top,z,width+.32,.24,d+.32,stone)
+   if(!recent){
+    for(const a of [-1,1])B(x,top,z+a*d*.49,width,.65,.22,color)
+    if(form==='wind'){B(x,top,z,1.7,2.6,1.7,stone);for(let a=-1;a<=1;a++)B(x-s*.85,top+1,z+a*.48,.1,1.3,.27,glass)}
+    if(form==='court'||form==='clay')for(let a=-2;a<=2;a++)B(front,top,z+a*.92,.8,.2,.2,wood)
+    if(form==='terrace')B(x+s,top,z,width*.6,1.85,d*.6,color)
+    if(form==='stone')for(let k=0;k<4;k++)B(front,top-.65+k*.2,z,.5,.11,d+.35,stone)
+   }
+  }else{
+   const cap=({turf:'61754c',metal:'849aa2',slate:'454c5e',mansard:'44475b',timber:'563625'})[form]||roof
+   const rise=form==='slate'?3.4:form==='chalet'?1.4:2.2
+   for(const a of [-1,1]){
+    const edge=z+a*(d/2+.6)
+    quad([x-width/2-.6,top,edge],[x+width/2+.6,top,edge],[x+width/2+.6,top+rise,z],[x-width/2-.6,top+rise,z],cap,a<0?.75:1)
+    const u=x+a*width/2
+    quad([u,top,z-d/2],[u,top,z+d/2],[u,top+rise,z],[u,top,z-d/2],color)
+   }
+   if(form==='stepped')for(let k=0;k<5;k++)B(front,top+k*.55,z,.36,.58,d*(1-k*.2),color)
+   if(form==='mansard')for(let a of [-1,1])B(front,top+.16,z+a,.42,1,.7,glass)
+   if(form==='tiered')for(let k=0;k<3;k++)B(x,top+k*.65,z,width+2-k,.2,d+2-k,trim)
+   if(form==='timber'||form==='brick')B(x,top,z+1,.78,2.75,.72,color)
+  }
+  if(canopy&&!recent){
+   B(front,top-.35,z,2.65,.2,d+.45,wood)
+   for(const a of [-1,1])B(front-s*1.16,0,z+a*d*.42,.18,top,.18,wood,true)
+   if(h>4)B(front,2.7,z,2.6,.2,d,trim)
+  }
+  B(front,lift,z,.18,2,1.1,wood)
+  for(let y=lift+.85;y<top-1;y+=2.6)for(const a of [-1,1]){
+   const v=z+a*d*.32
+   B(front,y,v,.21,1.24,recent?d*.34:.94,recent?'46687a':glass)
+   B(front-s*.12,y,v,.17,.12,1.17,trim)
+   if(!recent&&['clay','gallery','court','timber'].includes(form))
+    for(let n=-1;n<=1;n++)B(front-s*.15,y,v+n*.27,.09,1.24,.065,wood)
+  }
  }
  const stories=[title,'Earlier milestone · '+lines[0],areas[2]+' · '+country+' · '+year,areas[3]+' · '+title,areas[4]+' · '+country]
  for(let i=0;i<5;i++)people.push([i%2?-1.72:1.72,[12,27,52,72,92][i],areas[i],stories[i]])
@@ -1319,17 +1516,17 @@ function timeStreets(i,year){
  const garden=mountain?'Mountain pass':group==='north'||group==='east'?'Pine gardens':old?'Orchards':'Outer gardens'
  const localStyle=mountain?'peak':shore?'pier':wardrobe==='court'?'arch':wardrobe==='silk'?'tier':wardrobe==='maratha'?'fort':'arcade'
  let shape=route?.style||({postwar:'tier',fifth:'arcade',rights:'pier',democracy:'peak',republic:'arch'})[kind]||localStyle
- if(old&&['clock','spire','pillars'].includes(shape))shape=group==='east'?'tier':'arcade'
+ if(old&&['clock','spire'].includes(shape))shape=group==='east'?'tier':'arcade'
  const preserve=archiveScene&&!route&&year>baseYear
  const nature=route?.remote||old&&(['rights','democracy'].includes(kind)||['AU','NZ','CA','SG','HK','FK','NF','PN','SC','MU','RE'].includes(route?.code))
- const areas=[preserve?archiveScene[5][0]:shape==='peak'?'Mountain shore':shape==='pier'?'Waterfront':'Old quarter',
+ const areas=[['kabul','baku','kuwait'].includes(shape)?route[5][0]:preserve?archiveScene[5][0]:shape==='peak'?'Mountain shore':shape==='pier'?'Waterfront':'Old quarter',
   old?'Timber workshops':i===1?'Workshops':i===2?'Print shops':'Community shops',
   rural?'Village green':old?'Market green':i===1?'Market green':i===2?'Central square':'Fountain square',
   old?'Residential lanes':i===1?'Market green':i===2?'Book market':'Shopping lane',garden]
  if(nature){
   const polar=route?.remote&&!route?.warm
   Object.assign(colors,{0:polar?'cddde3':'a7b988'})
-  buildWorld(Object.assign([placeName,kind,placeName,year,'',route?.[5]&&route.remote?route[5]:['Coast','Pools','Ridge','Bay','Lookout'],colors],{seed,style:'cape',group,remote:true,warm:!polar}))
+  buildWorld(Object.assign([placeName,kind,placeName,year,'',route?.[5]&&route.remote?route[5]:['Coast','Pools','Ridge','Bay','Lookout'],colors],{terrain:route?.terrain,seed,style:'cape',group,remote:true,warm:!polar}))
   // Weather and light distinguish landscape studies without inventing settlements.
   for(let j=0;j<=4;j++){
    const v=j?arrivals[j][1]+6:4
@@ -1341,7 +1538,7 @@ function timeStreets(i,year){
   buildArchive(archiveScene)
   districts=areas
  }else{
-  buildWorld(Object.assign([placeName,kind,placeName,year,'',areas,colors],{seed,style:shape,group,lines:['']}))
+  buildWorld(Object.assign([placeName,kind,placeName,year,'',areas,colors],{code:route?.code,terrain:route?.terrain,house:route?.house,seed,style:shape,group,lines:['']}))
  }
  document.body.style.background='linear-gradient(#'+colors[1]+',#'+colors[2]+' 55%,#'+colors[0]+')'
  furnish(i)
@@ -1375,7 +1572,7 @@ function timeStreets(i,year){
   }
   if(modern){
    for(let j=0;j<9;j++){
-    const u=s*(rural?15:10+seed%5),v=j*13-18,h=rural?3.1:8+(seed+13*j)%22
+    const u=s*(rural?21:19+seed%5),v=j*13-18,h=rural?3.1:8+(seed+13*j)%22
     B(u,0,v,5,h,6,'39465c',true)
     for(let y=1;y<h-.5;y+=2.25){
      B(u,y,v,5.06,.92,6.06,(j+Math.floor(y))%3?'789fb3':lamp)

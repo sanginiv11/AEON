@@ -300,29 +300,53 @@ const records=[
 ['India','1991','Economic reforms','India eased industrial licensing and began opening more sectors to foreign investment.','https://www.rbi.org.in/']]
 function library(filter){if(room===2)return timelines(filter);
 show('<h1>'+titles[room]+'</h1><input placeholder="Search records" aria-label="Search records"><section></section>')
-let f=$('input');f.value=filter;f.oninput=()=>{let list=records.filter(r=>(room===2||r[1]!=='1991')&&r.join(' ').toLowerCase().includes(f.value.toLowerCase())).sort((a,b)=>room===2?a[1]-b[1]:a[0].localeCompare(b[0]))
+let f=$('article input');f.value=filter;f.oninput=()=>{let list=records.filter(r=>(room===2||r[1]!=='1991')&&r.join(' ').toLowerCase().includes(f.value.toLowerCase())).sort((a,b)=>room===2?a[1]-b[1]:a[0].localeCompare(b[0]))
 $('section').innerHTML=list.map(([n,d,t,p,url])=>'<details><summary style="cursor:pointer;padding:15px 0;border-bottom:1px solid #fff3">'+(room===2?d+' · '+n:n+' · '+d)+' — '+t+'</summary><p>'+p+'</p><a target="_blank" href="'+url+'">Visit institution</a></details>').join('')||'No matching entries in this starter collection. <button onclick="library(\'\')">All records</button>'};f.oninput()}
+// Branches are authored counterfactuals. Two decisions compose a timeline.
+const scenarios=[
+ ['Republic Day is approaching. What if India postponed the Constitution’s start?','Keep the interim rules','Publish a transition timetable','Provinces have time to prepare, but rights under the new Constitution remain on hold.','People know when the new rules begin, but a tight deadline strains local offices.','Open district hearings','Train court clerks','Village petitions shape the transition. Disagreements over language slow consensus.','Courts prepare consistent procedures. Remote communities have less say in the rollout.'],
+ ['What if the states delayed ratifying the Bill of Rights?','Seek state guarantees','Push for a national vote','Local safeguards develop unevenly. A printer faces different rules across state lines.','A shared standard looks possible, but delegates disagree over its wording.','Focus on press freedoms','Prioritize fair trials','Publishers gain a clearer defence while courtroom protections remain unsettled.','Defendants gain procedural protections while printers still face uncertain restrictions.'],
+ ['What if Japan had phased in the 1947 constitution?','Begin in local councils','Begin in parliament','Councils test new procedures, but participation varies by district.','National rules take shape quickly. Local officials need guidance.','Hold public workshops','Publish a common handbook','Residents debate the reforms directly. The rollout takes longer.','Officials get consistent instructions. Citizens have fewer chances to question them.'],
+ ['What if France had kept a stronger parliament in 1958?','Build a broad coalition','Form a minority cabinet','More parties share power, but the budget stalls in negotiations.','Ministers act quickly but need outside votes to pass a budget.','Negotiate a short budget','Call for an election','Public services continue while the long-term dispute remains open.','Voters get a say, but the cabinet risks another divided assembly.'],
+ ['What if South Africa extended negotiations over its 1996 constitution?','Reopen public submissions','Set a firm negotiating deadline','More communities submit proposals. Negotiators need time to reconcile them.','The drafting team narrows the remaining disputes. Some communities feel excluded.','Fund local legal advice','Launch a national information campaign','Local advisers help residents bring claims, but coverage is uneven.','More people hear about their rights, but practical legal support remains scarce.']
+]
 function simulate(){
- show('<h1>India · 1991</h1><h2>What if reforms came later?</h2><small>Two hypothetical economies start at 100. Change one assumption at a time to compare their paths.</small>'+
- [['Delay in years',0,30,1,10],['Growth before reforms (%)',-2,9,.5,3],['Growth after reforms (%)',-2,9,.5,5],['Compare in',1992,2021,1,2021]].map(([n,min,max,step,v])=>'<label style="display:block;margin-top:12px">'+n+' · <b></b><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"></label>').join('')+
- '<div id="comparison"></div><output></output><small>Each year compounds at the selected rate. Both paths use the same post-reform rate. This illustration uses assumed growth, without historical GDP data or causal estimates.</small><button id="defaults">Reset assumptions</button>')
- const inputs=[...article.querySelectorAll('input')]
- function update(){
-  const [delay,before,after,year]=inputs.map(i=>{i.previousElementSibling.textContent=i.value;return +i.value})
-  const values=Array.from({length:year-1990},(_,i)=>[100*(1+after/100)**i,100*(1+before/100)**Math.min(i,delay)*(1+after/100)**Math.max(0,i-delay)])
-  const [base,alt]=values.at(-1),max=Math.max(...values.flat()),min=Math.min(...values.flat())
-  const lines=['#80caff','#ffc770'].map((c,k)=>'<polyline fill="none" stroke="'+c+'" stroke-width="3" '+(k?'stroke-dasharray="6 4"':'')+' points="'+values.map((v,i)=>[5+310*i/(values.length-1),93-85*(v[k]-min)/(max-min||1)].join(',')).join(' ')+'"/>').join('')
-  $('#comparison').innerHTML='<svg aria-label="Compound growth paths" viewBox="0 0 320 116">'+lines+'<g fill="white" font-size="12"><text x="4" y="114">1991</text><text x="284" y="114">'+year+'</text></g></svg><span style="color:#80caff">Immediate '+base.toFixed(1)+'</span> · <span style="color:#ffc770">Delayed '+alt.toFixed(1)+'</span>'
-  $('output').textContent='Difference in '+year+' · '+((alt/base-1)*100).toFixed(1)+'%'
- }
- inputs.forEach(i=>i.oninput=update)
- $('#defaults').onclick=()=>{inputs.forEach(i=>i.value=i.defaultValue);update()}
- update()
+ show('<h1>Simulation</h1><a class="visit" href="india.html">Explore India · '+events.length+' historical walks →</a><h2>What if history changed?</h2><p>Choose a country, then make two decisions. Each choice reveals one imagined consequence.</p><small>Fictional scenarios, not forecasts.</small><section></section>')
+ records.slice(0,5).forEach(([country,date,title],i)=>{
+  const b=document.createElement('button')
+  b.textContent=country+' · '+date+' — '+title
+  b.onclick=()=>branch(i,[])
+  $('article section').append(b)
+ })
+ dlg.scrollTop=0
 }
-function enter(i,f=''){reset();if(!i)return;room=i;highlight();walker.style.transition='all .65s';x=i*25;y=31;move();timer=setTimeout(()=>i===3?simulate():library(f),660)}
+function branch(i,path){
+ const [country,date,title,fact,url]=records[i],s=scenarios[i]
+ show('<h1>'+country+' · '+date+'</h1><small>Historical record</small><p>'+fact+'</p><h2>'+s[0]+'</h2><section></section><button id="backSim">All simulations</button>')
+ const panel=$('article section')
+ path.forEach((choice,j)=>{
+  const offset=j*4+choice
+  panel.innerHTML+='<p class="event"><b>'+s[1+offset]+'</b>'+s[3+offset]+'</p>'
+ })
+ if(path.length<2){
+  panel.insertAdjacentHTML('beforeend','<small>Decision '+(path.length+1)+' of 2</small>')
+  for(const choice of [0,1]){
+   const b=document.createElement('button')
+   b.textContent=s[1+4*path.length+choice]
+   b.onclick=()=>branch(i,[...path,choice]);panel.append(b)
+  }
+ }else panel.insertAdjacentHTML('beforeend','<p>End of this imagined timeline · <a target="_blank" rel="noopener" href="'+url+'">Explore the historical record</a></p>')
+ if(path.length){
+  const b=document.createElement('button');b.textContent='Change last decision'
+  b.onclick=()=>branch(i,path.slice(0,-1));panel.append(b)
+ }
+ $('#backSim').onclick=simulate
+ dlg.scrollTop=0
+}
+function enter(i,f=''){reset();if(!i){slider.value=slider.max;changeEra();return}room=i;highlight();walker.style.transition='all .65s';x=[5,19,81,95][i];y=31;move();timer=setTimeout(()=>i===3?simulate():library(f),660)}
 titles.forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>enter(i);nav.append(b)})
 function move(){walker.style.left=x+'%';walker.style.bottom=y+'%';walker.style.transform='translateX(-50%) scale('+(1-(y-10)/55)+')';walker.style.transformOrigin='bottom'}
-$('#help').onclick=()=>{reset();show('<h1>Controls</h1>Drag Earth to rotate it. Click a location to open the atlas.<p>Move with WASD or arrow keys. Walk forward on the left for Archive, middle for History or right for Simulation. Press E to enter or use the navigation above.</p>Press Escape to return.')}
+$('#help').onclick=()=>{reset();show('<h1>Controls</h1>Drag Earth to rotate it. Click a location to open the atlas.<p>Move with WASD or arrow keys. Walk forward on the left for Archive, middle for History or right for Simulation. Press E to enter or choose a pillar.</p>Press Escape to return.')}
 onkeydown=e=>{if(e.key==='Escape')return reset();if(dlg.open||e.target===slider)return;let k=e.key.toLowerCase();if(k==='e')return enter(x<35?1:x>65?3:2);x=Math.max(7,Math.min(93,x+(['d','arrowright'].includes(k)-['a','arrowleft'].includes(k))*3));y=Math.max(4,y+(['w','arrowup'].includes(k)-['s','arrowdown'].includes(k))*2);move();if(y>=31)enter(x<35?1:x>65?3:2)}
 highlight()
 function paint(){
@@ -351,18 +375,45 @@ c.restore()}
 document.body.style.background='url('+bg.toDataURL()+') center / 100% 100%'}
 paint()
 function timelines(filter){
-show('<h1>History</h1><small>'+codes.length+' countries and territories · Selected milestones</small><input type=search aria-label="Find country" placeholder="Find a country or territory"><select aria-label="History by country"></select><section></section>')
-const field=$('input'),menu=$('select'),panel=$('section')
+show('<h1>History</h1><small>'+codes.length+' countries and territories · Selected milestones</small><input type=search aria-label="Search history" placeholder="City, country, region or event"><select aria-label="History by country"></select><section></section>')
+const field=$('article input'),menu=$('select'),panel=$('section')
 function render(){
 const k=menu.value
 if(!k){panel.textContent='No matching place. Try a shorter name.';return}
 selected=k
-const n=names.of(k),items=milestones[k].slice()
+const n=names.of(k),items=(milestones[k]||[]).slice()
 for(const [country,date,title,desc] of records)if(country===n&&!items.some(x=>x.startsWith(date+' ')))items.push(date+' '+desc)
 panel.innerHTML='<h2>'+n+'</h2>'+items.sort((a,b)=>parseInt(a)-parseInt(b)).map(item=>'<p class="event"><b>'+parseInt(item)+'</b>'+item.slice(item.indexOf(' ')+1)+'</p>').join('')+'<a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(({US:'United States',GB:'United Kingdom',CG:'Republic of the Congo',CD:'Democratic Republic of the Congo',PS:'State of Palestine',TR:'Turkey',CI:'Ivory Coast',VA:'Vatican City',GE:'Georgia (country)'})[k]||n)+'#History">Further reading on Wikipedia</a><button id="locate">Show on Earth</button>'
-$('#locate').onclick=atlas
+const city=matched.find(o=>o.code===k)
+const walks=k==='IN'?events.filter(w=>query&&(w.slice(0,4).some(t=>norm(t).includes(query))||matched.some(o=>o.walks.includes(w)))):[]
+if(city||walks.length){
+ const block=document.createElement('div')
+ if(city)block.innerHTML='<h2>'+city.name+' · '+n+'</h2><small>Local walks where available, followed by country history.</small>'
+ for(const [y,r,c,t,,scene] of walks){
+  const a=document.createElement('a')
+  a.className='visit';a.href='delhi.html?scene='+scene+'&year='+y
+  a.textContent=(y<0?-y+' BCE':y)+' · '+c+' · '+t
+  block.append(a)
+ }
+ panel.prepend(block)
 }
-function populate(){const q=field.value.toLowerCase().trim();menu.innerHTML=codes.filter(k=>names.of(k).toLowerCase().includes(q)||k.toLowerCase()===q).map(k=>'<option value="'+k+'">'+names.of(k)+'</option>').join('');if(!q)menu.value=selected;render()}
+$('#locate').onclick=()=>{
+ if(momentPin){slider.value=slider.max;changeEra()}
+ const target=city||pins.find(o=>o.code===k)
+ if(target){scaleGlobe(4);atlas(target)}
+}
+}
+let matched=[],query=''
+function populate(){
+ query=norm(field.value.trim())
+ const q=query==='bangalore'?'bengaluru':query==='madras'?'chennai':query
+ matched=q?pins.filter(o=>norm(o.name).includes(q)||o.walks.some(w=>w.slice(0,4).some(t=>norm(t).includes(q)))).sort((a,b)=>Number(norm(b.name)===q)-Number(norm(a.name)===q)):[]
+ const alias=({usa:'US','u.s.a.':'US',uk:'GB',bharat:'IN',bangalore:'IN',madras:'IN'})[q]
+ const keys=new Set([...(alias&&codes.includes(alias)?[alias]:[]),...codes.filter(k=>norm(names.of(k))===q||k.toLowerCase()===q),...matched.map(o=>o.code),...codes.filter(k=>norm(names.of(k)).includes(q))])
+ menu.replaceChildren(...[...keys].map(k=>new Option(names.of(k),k)))
+ if(!q)menu.value=selected
+ render()
+}
 menu.onchange=render;field.oninput=populate;populate()
 }
 const stageEl=$('#stage'),pause=$('#motion')

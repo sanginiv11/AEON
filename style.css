@@ -32,3 +32,19 @@ footer span:first-child{display:inline;white-space:nowrap}
 #today{padding:5px;color:#ffdfa6;text-decoration:underline}
 .atlas footer{display:none}
 @media(max-width:760px),(max-height:650px){#eraLabel{font-size:13px}footer{bottom:0}#motion,.city{bottom:12%}#explore{padding:7px 12px}}
+
+nav{position:absolute;inset:0;z-index:4;pointer-events:none;width:100%;height:100%}
+nav button{position:absolute;top:40%;transform:translate(-50%,-50%);writing-mode:vertical-rl;text-orientation:mixed;pointer-events:auto;width:clamp(30px,5.8vw,86px);height:39%;display:grid;place-items:center;letter-spacing:.12em;text-transform:uppercase;font:clamp(13px,1.38vw,23px) Georgia;color:#ffe6b4;text-shadow:0 1px 3px black,0 0 7px #090a14;border:0;background:radial-gradient(ellipse,#03081cdb,transparent 72%)}
+nav button:nth-child(1){left:4.95%}nav button:nth-child(2){left:19.01%}nav button:nth-child(3){left:80.99%}nav button:nth-child(4){left:95.05%}
+nav button:is(:hover,:focus-visible,.active){color:#fff5ce;text-shadow:0 0 9px #ffbe4f,0 1px 4px #000}
+.atlas nav{display:none}
+article .visit{display:block;margin:9px 0}
+article button:hover,article .visit:hover{border-color:#ffda93;background:#263753}
+@media(max-aspect-ratio:6/5){
+ body:not(.atlas) #orb{width:min(40vh,49vw)}
+ body:not(.atlas) #zoom{display:flex;left:50%;top:102%;transform:translateX(-50%)}
+ body:not(.atlas) #zoom button{height:29px}
+ body:not(.atlas) #zoom #scale{border:0}
+ body:not(.atlas) #orb{top:35%}
+}
+@media(max-height:480px){nav button{font-size:11px;letter-spacing:.04em}}

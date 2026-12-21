@@ -386,8 +386,46 @@ for(let k=-30;k<=30;k++){let h=4.6+2.8*Math.sqrt(1-Math.abs(k/30)**1.5);box(k*.0
 }
 box(sign*14,0,0,1,6,50,red,true)}
 }
-function person(x,z,c,step=0){for(let s of [-1,1]){box(x+s*.14,0,z+s*step,.18,.55,.22,dark);box(x+s*.32,.7,z-s*step,.15,.62,.18,c)}
-ring(x,.32,z,.41,1.06,.28,c);ring(x,.95,z,.35,.09,.34,gold);ring(x,1.36,z,.21,.36,.21,'a76546');ring(x,1.64,z,.27,.16,.25,white);ring(x,1.8,z,.25,.1,.08,white)}
+function person(x,z,c,step=0,id=-1){
+ const start=data.length,hero=id<0,i=hero?0:id
+ const skin=['b77351','88482e','d59a68','a15a38','78422d','be8158'][i%6]
+ const hair=['261b19','17151c','64504a','33211a','c0aea1'][i%5]
+ const cloth=['e7ab59','8dcfd0','e5997e','f5e1b3','af92c2'][i%5]
+ const w=.205+.015*(i%3)
+ for(const side of [-1,1]){
+  box(x+side*.14,0,z+side*step,.18,.55,.22,dark)
+  box(x+side*.32,.78,z-side*step,.15,.54,.18,c)
+  box(x+side*.32,.64,z-side*step,.125,.16,.15,skin)
+ }
+ ring(x,.32,z,.36+.035*(i%3),1.06,.28,c)
+ ring(x,.95,z,.35,.085,.34,cloth)
+ box(x-.18,1.02,z+.22,.096,.36,.14,cloth)
+ ring(x,1.34,z,.13,.14,.13,skin)
+ ring(x,1.42,z,w*.69,.12,w,skin)
+ ring(x,1.54,z,w,.25,w,skin)
+ ring(x,1.77,z,w+.015,.115,.16,hair)
+ box(x,1.54,z-.148,.33,.28,.14,hair)
+ for(const side of [-1,1]){
+  box(x+side*w,1.55,z,.074,.115,.075,skin)
+  box(x+side*.087,1.61,z+w-.026,.084,.043,.032,'fff2dc')
+  box(x+side*.084,1.612,z+w,.036,.041,.018,'20171b')
+  box(x+side*.09,1.68,z+w-.02,.108,.018+.006*(i%3),.022,hair)
+ }
+ box(x,1.555,z+w-.01,.048,.09,.068,skin)
+ box(x,1.505,z+w-.035,.104,.022,.036,'692f29')
+ if(i%5===1||i%5===4)ring(x,1.35,z,.09,.14,w+.007,hair)
+ if(i%5===1)box(x,1.537,z+w,.17,.026,.04,hair)
+ if(i%5===2)ring(x,1.8,z-.17,.113,.17,.09,hair)
+ if(i%5===3)box(x,1.14,z-.18,.27,.61,.21,hair)
+ if(i%5===0){ring(x,1.76,z,.27,.13,.22,cloth);ring(x,1.89,z,.22,.062,.06,cloth)}
+ // Residents face the street. The player faces the direction of view.
+ const angle=hero?pi-yaw:Math.atan2(-x,3),a=cos(angle),b=sin(angle)
+ for(let k=start;k<data.length;k+=6){
+  const dx=data[k]-x,dz=data[k+2]-z
+  data[k]=x+dx*a+dz*b;data[k+2]=z+dz*a-dx*b
+  data[k+1]*=hero?1:.92+.032*(i%6)
+ }
+}
 const people=[[-2.5,11,'Cloth merchant','Feel the weave of this cotton. The dyer kept one strip pale by tying it tightly before dipping it in indigo.'],[2.5,5,'Spice seller','Rub a cardamom pod between your fingers. The fragrance tells you more than its colour.'],[-5,0,'Potter','The clay stays cool as water seeps through tiny pores and evaporates.'],[2.5,-7,'Scribe','I cut a reed pen at an angle so a single stroke can change from thick to thin.'],[-2.5,-15,'Builder','Look up at the dome. We use temporary wooden supports while an arch takes shape.']]
 if(setting)people.splice(0,people.length,...residents)
 // Keep a continuous passage from the original landmark into the settlement.
@@ -497,10 +535,10 @@ function expand(era=0){
  for(let s of [-1,1])B(s*4,0,103,2,7,3,stone?sandstone():red,true)
  B(0,6,103,10,1.6,3,white)
  function sandstone(){return 'af8967'}
- for(let [i,[a,b]] of [[-3,30],[3,44],[-3,60],[3,76],[-3,92],[15,23],[-16,89]].entries())person(a,b,[teal,gold,red,wood][i%4])
+ for(let [i,[a,b]] of [[-3,30],[3,44],[-3,60],[3,76],[-3,92],[15,23],[-16,89]].entries())person(a,b,[teal,gold,red,wood][i%4],0,i+2+era*3)
 }
 
-function addPeople(era=0){expand(era);people.forEach(([x,z],i)=>{person(x,z,[teal,red,'8870aa',gold,'577855'][i]);walls.push([x-.56,x+.56,z-.56,z+.56])})
+function addPeople(era=0){expand(era);people.forEach(([x,z],i)=>{person(x,z,[teal,red,'8870aa',gold,'577855'][i%5],0,i+era*2);walls.push([x-.56,x+.56,z-.56,z+.56])})
 }
 addPeople()
 let world=data,ctx=hardware?null:canvas.getContext('2d')

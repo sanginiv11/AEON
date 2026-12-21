@@ -14,7 +14,13 @@ small{font:13px Arial;display:block;margin-top:6px}strong{font-size:clamp(19px,3
 #wardrobe{position:fixed;right:2%;top:23%;display:grid;gap:5px}
 #wardrobe>*{background:#17131be6;color:#ffebc9;border:1px solid #c9a975;font:14px Georgia;padding:8px;cursor:pointer}
 @media(max-width:680px),(max-height:600px){#wardrobe{top:34%}#wardrobe>*{font-size:12px;padding:5px}}
+#era div{display:flex;justify-content:space-between;gap:3px}
+#era div button{padding:3px 4px;background:none;border:0;font:12px Arial;color:#dfd5bf}
+#era div button[aria-pressed=true]{color:#ffda75;text-decoration:underline}
+#era input{width:100%;min-width:min(260px,66vw)}
+@media(max-width:680px){#era{top:15%;padding:6px 8px}#era div button{font-size:11px;padding:3px 2px}}
+@media(max-height:500px){#era{top:2%;padding:3px}#era input{margin:2px 0}}
 </style>
 <canvas></canvas><header><div><strong>Delhi · 1650</strong><small>Shahjahanabad · Artistic reconstruction</small></div><a href="./">Return to AEON</a></header>
 <div id="wardrobe"><select id="avatar" aria-label="Traveller"><option value="0">Woman</option><option value="1">Man</option></select><button id="pose">View outfit</button></div><aside></aside><footer><span>WASD to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; E to talk</span><div id=pad></div><button id=talk>Talk</button><button id=view>First person</button><button id=home>Reset</button></footer>
-<script src="archive-walks.js"></script><script src="india.js"></script><script src="history.js"></script><script src="world-walks.js"></script><script src="city.js?v=atlas250"></script>
+<script src="archive-walks.js"></script><script src="india.js"></script><script src="history.js"></script><script src="world-walks.js"></script><script src="city.js?v=eras305"></script>

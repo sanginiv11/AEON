@@ -568,7 +568,7 @@ function person(x,z,step=0,id=-1){
    box(0,h+.143,.198,.32,.02,.158,accent)
   }
  }
- const angle=hero?(posing?0:pi)-yaw:Math.atan2(-x,archiveScene&&z>16?-3:3)
+ const angle=hero?(posing?0:pi)-yaw:Math.atan2(-x,(archiveScene||selectedYear!==baseYear)&&z>16?-3:3)
  const a=cos(angle),b=sin(angle),height=hero?1:.931+.028*(i%6)
  for(let k=firstVertex;k<data.length;k+=6){
   let dx=data[k],dz=data[k+2]
@@ -945,7 +945,7 @@ function expand(era=0){
 let arrivals=[]
 function furnish(era){
  const B=box,R=ring,P='ffedc4',ink='253044',oak='754326',grass='578444',brass='e6ac49'
- const city=archiveScene?.[1],year=archiveScene?+archiveScene[3]:place==='delhi'?[1650,1911,1947,2026][era]:+events[idx][0]
+ const city=archiveScene?.[1],year=selectedYear
  const [cloth,trim]=archiveScene?archiveScene[6].slice(3):({
   silk:['b52e56','107567'],maratha:['a34527','71355e'],court:['147669','a64b39'],mountain:['862f38','c99138'],indus:['a65832','d9ac6c'],woven:['303754','b43439'],bengal:['b33532','f4dfb2'],desert:['cf5442','f2b04d']
  }[wardrobe]||[year<1800?'b46336':'22727b',year<1800?'c7a866':'bd4737'])
@@ -1147,7 +1147,7 @@ function furnish(era){
     }break
    case 'Central square':
     for(let j=0;j<3;j++)R(u,j*.33,v,1.1-j*.24,.34,.98-j*.24,year<1200?'b68c60':P)
-    if(year>=1950&&!route)flag(u,v)
+    if(year>=1950&&!route&&(!archiveScene||kind==="republic"))flag(u,v)
     else{R(u,1,v,.28,2.5,.21,trim);R(u,3.5,v,.55,.35,.33,brass)}
     break
    case 'Civic quarter':
@@ -1170,6 +1170,13 @@ function furnish(era){
   }
  }
 }
+// Every walk opens in its documented year. Other stops are illustrative.
+const baseYear=Number(archiveScene?.[3]??events[idx]?.[0]??key.get('year')??1650)
+const eraStops=[1650,1911,1947,2026]
+const years=[...new Set([...eraStops,baseYear])].sort((a,b)=>a-b)
+const yearText=y=>y<0?-y+' BCE':String(y)
+const placeName=archiveScene?.[2]||events[idx]?.[2]||document.querySelector('strong').textContent.split(' · ')[0]
+let selectedYear=baseYear
 function addPeople(era=0){dressFor(era);expand(era);if(!route?.remote)furnish(era);people.forEach(([x,z],i)=>{person(x,z,0,i+era*2);walls.push([x-.56,x+.56,z-.56,z+.56])})
 }
 addPeople()
@@ -1208,7 +1215,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Fl
 function render(buf,n){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let a of ['p','c']){let loc=gl.getAttribLocation(program,a);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,a==='p'?0:12)}gl.drawArrays(gl.TRIANGLES,0,n)}
 let x=0,z=archiveScene?14:49,yaw=0,pitch=archiveScene?.09:-.08,first=false,keys={},last=0,drag=null,phase=0,timeout
 function free(a,b){return (b<16?Math.abs(a)<(place==="pink"?15:8.5)&&b> -20.5:Math.abs(a)<(b<19?8:33)&&b<105)&&!(b>=16&&a>29&&[11,12,23,33,37,45,46,53,54].includes(idx))&&!walls.some(([l,r,u,v])=>a>l&&a<r&&b>u&&b<v)}
-function talkNow(){let p=people.find(([a,b])=>Math.hypot(a-x,b-z)<3.5);note.textContent=route?(p?p[2]+' · '+p[3]:route.lines.join(' · ')):record?record[3]+' · '+record[4]:p?p[2]+' · Fictional dialogue — '+p[3]:'Walk closer to someone beside a stall.';clearTimeout(timeout);timeout=setTimeout(()=>note.textContent='',7500)}
+function talkNow(){let p=people.find(([a,b])=>Math.hypot(a-x,b-z)<3.5);note.textContent=selectedYear!==baseYear&&place!=='delhi'?(p?p[2]+' · Fictional dialogue — '+p[3]:yearText(selectedYear)+' · '+districts[zone]+' · Imagined view'):route?(p?p[2]+' · '+p[3]:route.lines.join(' · ')):record?record[3]+' · '+record[4]:p?p[2]+' · Fictional dialogue — '+p[3]:'Walk closer to someone beside a stall.';clearTimeout(timeout);timeout=setTimeout(()=>note.textContent='',7500)}
 document.querySelector('#talk').onclick=talkNow
 document.querySelector('#view').onclick=function(){preview(false);first=!first;this.textContent=first?'Third person':'First person'}
 document.querySelector('#home').onclick=()=>{preview(false);x=0;z=14;yaw=0;pitch=archiveScene?.09:place==="chola"?.22:-.1;note.textContent=''}
@@ -1228,7 +1235,7 @@ if(place==='delhi'){
   const slider=era.querySelector('input')
   slider.onkeydown=e=>e.stopPropagation()
   slider.oninput=()=>{
-    const i=+slider.value
+    const i=+slider.value;selectedYear=years[i]
     era.querySelector('output').textContent=years[i]
     slider.setAttribute('aria-valuetext',years[i])
     document.title=document.querySelector('strong').textContent='Delhi · '+years[i]
@@ -1296,6 +1303,174 @@ mini.id='mini';mini.width=166;mini.height=260
 mini.title=route?.remote?'Gold shows your position':archiveScene?'Blue dots mark residents · Gold shows your position':'District map · Gold shows your position'
 document.body.append(mini)
 let mapKey=''
+const homeScene={world,walls,lots,districts,arrivals,people:people.map(p=>p.slice()),wardrobe,lookSeed,
+ sky:document.body.style.background,title:document.title,name:document.querySelector('strong').textContent,caption:document.querySelector('small').textContent}
+
+function timeStreets(i,year){
+ const old=i===0,modern=i===3
+ const seed=route?.seed||37*(idx+3)+kind.charCodeAt(0)
+ const mountain=[5,7,18,19,26,31,36,38,41,47,48,49].includes(idx)
+ const shore=[11,12,23,33,37,45,46,53,54].includes(idx)
+ const rural=mountain||[0,1,2,9,10,13,14,18,22,25,27,34,35,36,37,38].includes(idx)||['round','peak'].includes(route?.style)||route?.group==='island'
+ const group=route?.group||({postwar:'east',fifth:'med',rights:'port',democracy:'port',republic:'monsoon'})[kind]||(shore?'tropic':mountain?'high':'monsoon')
+ const colors=archiveScene?.[6].slice()||[mountain?'a6b79b':shore?'dfc996':'caac82','809ac3','fae3ca',['c77b54','ddae73','a98b71'][seed%3],['306465','984b37','b88144'][seed%3],'8b4934']
+ colors[1]=['688cb3','9a8894','688da7','314578'][i]
+ colors[2]=['ffdead','ffd29c','fff1c4','ff9e83'][i]
+ const garden=mountain?'Mountain pass':group==='north'||group==='east'?'Pine gardens':old?'Orchards':'Outer gardens'
+ const localStyle=mountain?'peak':shore?'pier':wardrobe==='court'?'arch':wardrobe==='silk'?'tier':wardrobe==='maratha'?'fort':'arcade'
+ let shape=route?.style||({postwar:'tier',fifth:'arcade',rights:'pier',democracy:'peak',republic:'arch'})[kind]||localStyle
+ if(old&&['clock','spire','pillars'].includes(shape))shape=group==='east'?'tier':'arcade'
+ const preserve=archiveScene&&!route&&year>baseYear
+ const nature=route?.remote||old&&(['rights','democracy'].includes(kind)||['AU','NZ','CA','SG','HK','FK','NF','PN','SC','MU','RE'].includes(route?.code))
+ const areas=[preserve?archiveScene[5][0]:shape==='peak'?'Mountain shore':shape==='pier'?'Waterfront':'Old quarter',
+  old?'Timber workshops':i===1?'Workshops':i===2?'Print shops':'Community shops',
+  rural?'Village green':old?'Market green':i===1?'Market green':i===2?'Central square':'Fountain square',
+  old?'Residential lanes':i===1?'Market green':i===2?'Book market':'Shopping lane',garden]
+ if(nature){
+  const polar=route?.remote&&!route?.warm
+  Object.assign(colors,{0:polar?'cddde3':'a7b988'})
+  buildWorld(Object.assign([placeName,kind,placeName,year,'',route?.[5]&&route.remote?route[5]:['Coast','Pools','Ridge','Bay','Lookout'],colors],{seed,style:'cape',group,remote:true,warm:!polar}))
+  // Weather and light distinguish landscape studies without inventing settlements.
+  for(let j=0;j<=4;j++){
+   const v=j?arrivals[j][1]+6:4
+   for(let a=0;a<4+i;a++)ring(-6-a*1.7,.04,v+a*1.7,.9,.15+i*.19,.36,polar?'f4ffff':'8a7656')
+  }
+  return 'Landscape study · '+['Morning','Late afternoon','Midday','Twilight'][i]
+ }
+ if(preserve){
+  buildArchive(archiveScene)
+  districts=areas
+ }else{
+  buildWorld(Object.assign([placeName,kind,placeName,year,'',areas,colors],{seed,style:shape,group,lines:['']}))
+ }
+ document.body.style.background='linear-gradient(#'+colors[1]+',#'+colors[2]+' 55%,#'+colors[0]+')'
+ furnish(i)
+ const B=box,R=ring,iron='313443',lamp='ffda76',linen='ffedce'
+ // Reuse street alignments so the same intersection is easy to recognise.
+ for(const s of [-1,1]){
+  for(const v of [6,21,46,66,87]){
+   const u=s*3.7
+   if(old){
+    B(u,0,v,.15,2.75,.15,wood,true)
+    B(u,2.55,v,1.75,.12,.11,wood)
+    for(let j=-2;j<=2;j++)B(u+j*.31,1.8,v,.31,.76,.06,j%2?colors[4]:linen)
+    R(u,.02,v+1,.32,.57,.46,colors[3]);R(u,.59,v+1,.46,.24,.18,wood)
+   }else{
+    R(u,0,v,.091,modern?4:3,.06,iron)
+    if(modern){
+     B(u-s*.63,4,v,1.4,.08,.17,iron);B(u-s*1.1,3.93,v,.53,.09,.25,'fffada')
+    }else{
+     R(u,3,v,.13,.5,.24,lamp);R(u,3.5,v,.32,.21,.01,iron)
+    }
+   }
+  }
+  if(i===1||i===2){
+   for(const v of [2,42,82]){
+    const u=s*2.48
+    B(u,.35,v,1.44,.64,2.45,i===1?wood:colors[4],true)
+    B(u,1,v+.36,1.33,.72,1.52,i===1?linen:'527388')
+    B(u,1.72,v+.36,1.45,.11,1.65,i===1?wood:iron)
+    for(const a of [-1,1])for(const b of [-1,1])B(u+a*.687,.045,v+b*.76,.19,.62,.58,iron)
+   }
+  }
+  if(modern){
+   for(let j=0;j<9;j++){
+    const u=s*(rural?15:10+seed%5),v=j*13-18,h=rural?3.1:8+(seed+13*j)%22
+    B(u,0,v,5,h,6,'39465c',true)
+    for(let y=1;y<h-.5;y+=2.25){
+     B(u,y,v,5.06,.92,6.06,(j+Math.floor(y))%3?'789fb3':lamp)
+     B(u,y+1,v,5.19,.17,6.16,iron)
+    }
+    if(rural)B(u,h,v,4.1,.18,3.7,'254276')
+   }
+   for(const v of [3,41,64,85]){
+    const u=s*2.29
+    B(u,.28,v,1.56,.58,3.36,s>0?'cf4536':'d4dedf',true)
+    B(u,.86,v,1.45,.55,2,'233e54');B(u,1.41,v,1.46,.1,2,linen)
+    for(const a of [-1,1])for(const b of [-1,1]){
+     B(u+a*.71,.04,v+b, .23,.54,.58,iron)
+     B(u+a*.49,.58,v+b*1.69,.29,.13,.07,b===s?lamp:'da3238')
+    }
+   }
+  }
+ }
+ if(modern){
+  B(0,.026,49,6.8,.007,106,'414550')
+  for(let z=-2;z<101;z+=4)B(0,.034,z,.11,.012,1.81,linen)
+  for(let v of [9,39,62,83])for(let j=-3;j<=3;j++)B(j*.88,.038,v,.48,.01,1.89,linen)
+ }
+ const flavour=[
+  ['Trader','I unroll the cloth under the awning before the sun reaches the lane.'],
+  ['Craft worker','The cart is ready. We load the small bundles first and tie them down.'],
+  ['Printer','The first sheets are drying. We keep a copy for the people who gather in the square.'],
+  ['Shopkeeper','I check the orders on my phone before opening the shutters.']
+ ][i]
+ people.forEach((p,j)=>p.splice(2,2,...(j===0?flavour:['Resident','I use the '+districts[j].toLowerCase()+' as a meeting point. Look for the '+['','stalls','open space','shopfronts','trees'][j]+'.'])))
+ return ['Handcrafts and trade','Workshops and carts','Print and public life','Contemporary streets'][i]
+}
+
+function setYear(year){
+ if(!years.includes(year)||year===selectedYear)return
+ const wasZone=Math.max(0,zone),i=eraStops.indexOf(year)
+ selectedYear=year;keys={};clearTimeout(timeout);note.textContent=''
+ preview(false)
+ data=[];walls=[];lots=[];people.length=0
+ const original=year===baseYear
+ if(original){
+  world=homeScene.world;walls=homeScene.walls;lots=homeScene.lots;districts=homeScene.districts;arrivals=homeScene.arrivals
+  people.push(...homeScene.people.map(p=>p.slice()))
+  wardrobe=homeScene.wardrobe;lookSeed=homeScene.lookSeed
+  document.body.style.background=homeScene.sky
+  document.title=homeScene.title
+  document.querySelector('strong').textContent=homeScene.name
+  document.querySelector('small').textContent=homeScene.caption
+ }else{
+  lookSeed=homeScene.lookSeed+i+1
+  const region=route?.group
+  wardrobe=i===3?'urban':route?.remote?'mountain':
+    kind==='postwar'?'showa':kind==='fifth'||kind==='rights'||kind==='democracy'?(i===0?'georgian':'paris'):
+    region?({east:'mountain',high:'mountain',steppe:'mountain',river:'woven',sand:'desert',tropic:'woven',temple:'woven',savanna:'woven'})[region]||(i===0?'georgian':'paris'):
+    i===0?(homeScene.wardrobe==='urban'?'court':homeScene.wardrobe):i===1?'north':'khadi'
+  const heading=timeStreets(i,year)
+  people.forEach(([a,b],j)=>{person(a,b,0,j+i*2);walls.push([a-.56,a+.56,b-.56,b+.56])})
+  world=data
+  document.title=document.querySelector('strong').textContent=placeName+' · '+yearText(year)
+  document.querySelector('small').textContent=heading+' · Imagined era'
+ }
+ document.querySelector('#talk').textContent=original&&(record||route)?'History':'Talk'
+ document.querySelector('footer span').textContent='WASD · Drag to look · E to interact'
+ count=world.length/6;previous='';mapKey=''
+ gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer)
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(world),gl.STATIC_DRAW)
+ travel.replaceChildren(...districts.map((d,j)=>new Option(d,j)));zone=-1
+ if(!free(x,z)||Math.abs(x)>18||wasZone!== (z<16?0:z<40?1:z<66?2:z<88?3:4)){
+  travel.value=String(wasZone);travel.onchange()
+ }
+}
+if(place!=='delhi'){
+ const era=document.createElement('div')
+ era.id='era'
+ era.innerHTML='<label>Era · <output></output><input aria-label="Walk era" type="range" min="0" max="'+(years.length-1)+'" step="1"></label><div></div>'
+ document.body.append(era)
+ const slider=era.querySelector('input'),ticks=era.querySelector('div')
+ const buttons=years.map((year,i)=>{
+  const button=document.createElement('button')
+  button.textContent=yearText(year)
+  button.title=year===baseYear?'Original walk':'Imagined era'
+  button.onclick=()=>{slider.value=i;slider.oninput()}
+  ticks.append(button);return button
+ })
+ slider.onkeydown=e=>e.stopPropagation()
+ slider.oninput=()=>{
+  const year=years[+slider.value],label=yearText(year)+(year===baseYear?' · Original':' · Imagined')
+  slider.setAttribute('aria-valuetext',label)
+  era.querySelector('output').textContent=label
+  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===+slider.value))
+  setYear(year)
+ }
+ slider.value=years.indexOf(baseYear);slider.oninput()
+}
+
 function locate(){
  let k=[x,z,yaw,lots.length].join()
  if(k===mapKey)return

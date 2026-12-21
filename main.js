@@ -183,23 +183,21 @@ function project(o){
 }
 function markers(){
  visible=[]
+ const boxes=[]
  const active=document.body.classList.contains('atlas')?focusPin:null
  for(let o of (momentPin?[momentPin]:[active,...pins])){
   if(!o)continue
   let xy=project(o);if(!xy)continue
   let [x,y]=xy
   if(Math.hypot(x-280,y-280)>268||visible.some(v=>Math.hypot(x-v.x,y-v.y)<(zoom===1?14:12)))continue
+  if(boxes.some(([l,t,r])=>x>l-9&&x<r+9&&Math.abs(y-t-10)<19))continue
   visible.push({x,y,o})
   ctx.beginPath();ctx.arc(x,y,o===active?10:o.walks.length?6:4,0,7)
   ctx.fillStyle=o===active?'white':o.walks.length?'#ffd16b':'#93e3fa'
   ctx.strokeStyle='#071933';ctx.lineWidth=3;ctx.fill();ctx.stroke()
- }
- if(!active){
-  const boxes=[]
+  if(active||boxes.length>=12||(!momentPin&&zoom<2&&rank(o)>5))continue
   ctx.font='bold 19px Georgia'
   ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='#041022';ctx.fillStyle='#fff2cd'
-  for(const {o,x,y} of visible){
-   if(!momentPin&&zoom<2&&rank(o)>5)continue
    const w=ctx.measureText(o.name).width
    for(const [l,t] of [[x+10,y-10],[x-w-10,y-10],[x-w/2,y-33],[x-w/2,y+11]]){
     if([l,l+w].some(u=>Math.hypot(u-280,Math.abs(t+10-280)+11)>276))continue
@@ -207,8 +205,7 @@ function markers(){
     if(visible.some(v=>v.x>l-8&&v.x<l+w+8&&Math.abs(v.y-t-10)<18))continue
     ctx.strokeText(o.name,l,t+16);ctx.fillText(o.name,l,t+16);boxes.push([l,t,l+w]);break
    }
-   if(boxes.length>=12)break
-  }
+
  }
  let a=visible[0]
  if(active&&a?.o===active){

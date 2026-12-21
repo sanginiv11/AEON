@@ -859,7 +859,7 @@ function furnish(era){
  }
  function garden(v,type){
   for(const s of [-1,1]){
-   B(s*10,.025,v+2,16,.035,15,grass)
+   B(s*10,.025,v+2,16,.063,15,grass)
    for(let j=0;j<3;j++){
     grove(s*(4+j%2),v-1+j*5,type)
     if(type==='fruit')grove(s*9,v+j*4,type)
@@ -878,7 +878,7 @@ function furnish(era){
  for(let k=1;k<5;k++){
   const name=districts[k],v=arrivals[k][1]+5
   const lawn=['Public square','Market green','Civic square','Village green','Central square','Fountain square','Station plaza'].includes(name)
-  if(lawn)B(0,.025,v,13,.025,11,name.includes('green')?grass:'c8af8c')
+  if(lawn)B(0,.025,v,13,.05,11,name.includes('green')?grass:'c8af8c')
   if(name==='Garden path'||name==='Bungalow gardens'||name==='Pine gardens'||name==='Orchards'||name==='Chestnut gardens'||name==='Outer gardens'){
    garden(v,name==='Pine gardens'?'pine':name==='Orchards'?'fruit':name==='Chestnut gardens'?'chestnut':wardrobe==='mountain'?'pine':'')
    if(name==='Bungalow gardens'){
@@ -911,7 +911,7 @@ function furnish(era){
    switch(name){
    case 'Book market':case 'Bookstalls':
     books(u,v,name==='Bookstalls')
-    if(city==='fifth'){B(s*8,.055,v+6,12,.05,4,'478e9a');B(s*8,0,v+4,12,.76,.3,'acaa93',true)}
+    if(city==='fifth'){B(s*8,.069,v+6,12,.05,4,'478e9a');B(s*8,0,v+4,12,.76,.3,'acaa93',true)}
     else books(u,v+6,false)
     break
    case 'Print shops':
@@ -959,7 +959,7 @@ function furnish(era){
     B(s*4.54,3,v+2,6.5,.45,4.47,ink)
     for(let j=-1;j<=1;j++)B(s*4.54+j*1.55,.72,v+.2,1.27,1.66,.19,'314351')
     B(s*1.49,0,v+1,.21,4,.21,ink)
-    B(s*.55,.06,v+4,.088,.07,14,iron)
+    B(s*.55,.085,v+4,.088,.07,14,iron)
     if(s===1){B(0,3.91,v+1,4,.55,.38,ink);B(0,4.26,v+.9,1.16,1.13,.28,P);B(0,4.75,v+.74,.09,.51,.08,ink);B(.16,4.75,v+.74,.39,.09,.08,ink)}
     break
    case 'Fountain square':

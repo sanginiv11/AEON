@@ -26,6 +26,10 @@ function dome(x,y,z,r){let last=1;for(let i=1;i<=8;i++){let a=i/8,t=Math.sqrt(1-
 function tower(x,z,h){ring(x,0,z,1.35,h,1.12,red);for(let y of [1,h-1,h])ring(x,y,z,1.4,.23,1.4,white);for(let i=0;i<8;i++)ring(x+cos(i*pi/4),h,z+sin(i*pi/4),.1,1.6,.1,red);ring(x,h+1.6,z,1.5,.2,1.5,red);dome(x,h+1.8,z,1.2)}
 const key=new URLSearchParams(location.search),kind=key.get('scene')||'delhi'
 const settings={
+tawang:['Tawang · c. 1680','Mountain monastery','Painter','We grind the pigment and test it on a scrap before painting a panel.'],
+pool:['Amritsar · 1790','Sacred pool','Embroiderer','Travellers bring new patterns to my workshop. I keep a small sampler for each one.'],
+tram:['Calcutta · 1905','Swadeshi cloth district','Cloth seller','Customers ask where the cloth was woven. Some now insist on cloth made here.'],
+salt:['Dandi · 1930','Salt coast','Salt worker','Sun and wind evaporate the water. Salt crystals form as the brine grows stronger.'],
 stone:['Dholavira · c. 2500 BCE','Khadir island','Water carrier','When the rains come, channels carry water toward the reservoirs. Every dry season reminds us why we keep them clear.','c5986a'],
 stupa:['Sanchi · c. 250 BCE','Mauryan period','Mason','The earthen mound rises in layers. Brickwork gives it a lasting outer face.','be8054'],
 temple:key.get('year')==='1010'?['Thanjavur · 1010','Chola period','Sculptor','Each course of stone is a little narrower than the one below. Look up at the shape that makes.','ad7146']:['Hampi · 1520','Vijayanagara','Stoneworker','A row of pillars keeps the roof up and the market shaded during the hottest hours.','ae8268'],
@@ -45,7 +49,7 @@ let residents=[]
 if(setting){
 const B=box,R=ring,W=white,D=dark,T=wood,G=gold
 let seed=23;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
-const palettes={stone:['d5ac74','759bad','ffe2a5'],stupa:['88a260','90bccf','ffebc3'],coast:['eac48a','3898bb','fff3d1'],wood:['bb8263','837694','ffb776'],pink:['d3976f','6491bd','ffdfac'],chola:['ce9966','d77a52','ffda81'],hampi:['ca9467','6988a7','fbd6ad']}
+const palettes={tawang:['839784','516da7','e4eff9'],pool:['dfbd95','9c608b','ffce86'],tram:['857976','65798c','ecd6ab'],salt:['e9cd97','6893b2','ffcf91'],stone:['d5ac74','759bad','ffe2a5'],stupa:['88a260','90bccf','ffebc3'],coast:['eac48a','3898bb','fff3d1'],wood:['bb8263','837694','ffb776'],pink:['d3976f','6491bd','ffdfac'],chola:['ce9966','d77a52','ffda81'],hampi:['ca9467','6988a7','fbd6ad']}
 let [soil,sky,horizon]=palettes[place]
 document.body.style.background='linear-gradient(#'+sky+',#'+horizon+' 54%,#'+soil+')'
 B(0,-.4,0,110,.39,110,soil)
@@ -61,6 +65,84 @@ function post(x,z,h,c){block(x,z,.35,h,.35,c);for(let y of [0,.32,h-.6,h-.25])B(
 function guide(x,z,n,t){residents.push([x,z,n,t])}
 function local(x,z){guide(x,z,setting[2],setting[3])}
 for(let i=0;i<180;i++)B(rnd()*22-11,-.01,rnd()*40-20,.04+rnd()*.22,.018,.07,'996a46')
+if(place==='tawang'){
+ for(let i=-6;i<=6;i++){
+  let h=14+rnd()*15
+  hill(i*7,-29,11,h,'627a91')
+  R(i*7,h*.65-.2,-29,3.88,h*.35,.03,'f1f6fa')
+ }
+ for(let s of [-1,1]){
+  for(let j=0;j<18;j++){let x=s*(8+rnd()*7),z=rnd()*42-21
+   block(x,z,.25,3,.25,T)
+   for(let k=0;k<3;k++)R(x,1+k*1.15,z,1.7-k*.28,3,0,'285354')}
+  block(s*5,-6,5,5,6,W)
+  roof(s*5,5,-6,6,8,1.6,'683331')
+  for(let j=0;j<6;j++)B(s*(3+j*.78),2,-2.95,.47,1.6,.15,D)
+  block(s*4,7,.15,5,.15,T)
+ }
+ for(let i=-10;i<10;i++){let x=i*.4,y=3.4+.014*i*i
+  B(x,y,7,.39,.62,.04,['b83e37','f5c952','29795a','4272b0',W][(i+10)%5])}
+ path(0,2,3.5,40,'a59887')
+ block(0,-12,10,8,6,'982f2c')
+ for(let j=0;j<3;j++){B(0,2+j*2.5,-12,11,.32,7,G);for(let i=-3;i<=3;i++)B(i*1.3,.5+j*2.5,-8.95,.7,1.4,.2,D)}
+ roof(0,8,-12,13,9,2,G);roof(0,10,-12,7,5,1.6,'bb632c')
+ local(-2,9);guide(1.8,-5,'Carpenter','Follow the projecting roof edges. They carry rain away from the painted walls.')
+}
+if(place==='pool'){
+ for(let s of [-1,1]){
+  block(3.9*s,-1,4.8,.035,22,'26788b')
+  for(let i=0;i<90;i++)B(s*(2+rnd()*3.9),.04,rnd()*21-11,.2+rnd(),.01,.045,i%3?'6eb5af':'ecd69e')
+  for(let j=-4;j<=4;j++){
+   block(s*10,j*4,2,4,3.99,'dac5a3')
+   post(s*7.7,j*4,3.4,W);B(s*8.4,3.4,j*4,2.8,.25,4,W)
+   B(s*8.95,.1,j*4+1, .2,2.7,1.4,T)
+  }
+  for(let j=-11;j<=9;j+=2)block(s*1.33,j,.12,.65,.12,W)
+ }
+ path(0,-1,2.8,22,'fff1cf')
+ block(0,-5,6,4,6,'d6a375')
+ for(let i=-2;i<=2;i++){B(i,0,-1.94,.65,2,.15,D);R(i,2,-1.9,.35,.5,.01,T)}
+ B(0,4,-5,7,.32,7,W);dome(0,4.32,-5,2.15)
+ for(let x of [-2.6,2.6])for(let z of [-7.6,-2.4])dome(x,4.32,z,.57)
+ for(let i=-4;i<=4;i++)block(i*3,-18,3,4+rnd()*3,3,'bd7953')
+ local(-3,12);guide(7,2,'Pilgrim','I walked around the pool first. From here the shrine looks as though it floats.')
+}
+if(place==='tram'){
+ for(let s of [-1,1]){
+  for(let x of [.8,2.6])B(s*x,.01,0,.1,.035,46,'535056')
+  for(let j=-3;j<=3;j++){
+   let z=j*6,h=8+rnd()*4
+   block(s*8,z,4,h,6,['d9ba85','bc7354','a8b8a3'][j+3-(j> -1?3:0)]||W)
+   for(let k=0;k<3;k++){
+    B(s*6,3+k*2.9,z,1.8,.24,6,W)
+    for(let u=-2;u<=2;u++){B(s*5.91,.55+k*2.9,z+u,.2,2,.72,'225049');B(s*5.1,3+k*2.9,z+u,.1,1,.1,D)}
+    B(s*5.1,4+k*2.9,z,.1,.12,6,D)
+   }
+   post(4.6*s,z,6,D);B(0,6,z,9.2,.045,.04,D)
+  }
+ }
+ B(0,5.8,0,.05,.05,45,D)
+ block(-1.7,-2,2.5,3,8,'964533');B(-1.7,3,-2,2.8,.3,8.4,W)
+ for(let j=-3;j<=3;j++)for(let s of [-1,1])B(-1.7+s*1.26,1.5,-2+j,.06,1.24,.8,'90bfbe')
+ B(-1.7,1.55,2.05,2,1.1,.1,'97c3ca');B(-1.7,.88,2.06,.45,.45,.1,G)
+ B(-1.7,3.3,-2,.09,2.5,.09,D)
+ for(let j=0;j<5;j++)B(4,1,5+j*.8,.1,2,.75,[W,teal,red,G,T][j])
+ local(3,10);guide(-3.8,-7,'Conductor','The tram runs on fixed rails. Look above the carriage to see where it draws power.')
+}
+if(place==='salt'){
+ block(0,-27,98,.05,38,'538e9c')
+ for(let i=0;i<220;i++)B(rnd()*40-20,.055,-8-rnd()*22,.5+rnd()*3,.01,.09,'e6f5e8')
+ for(let i=-8;i<=8;i++)B(i*1.2,.04,-8+sin(i)*.24,1.25,.05,.7,'f7efe0')
+ for(let j=0;j<4;j++)for(let s of [-1,1]){
+ let x=5*s,z=j*5-3
+ block(x,z,5,.1,4.3,'eae2d2');B(x,.11,z,4.5,.015,3.75,'a6c4bc')
+ for(let i=0;i<3;i++)R(x+1.45*i-1.45,.14,z,.7,.5+rnd()*.6,0,'fffaf2')
+ tree(s*(10+rnd()*3),z,5+rnd()*3,true)
+ }
+ for(let j=0;j<7;j++){let x=j*2-6;B(x,.01,-6,.74,.08,.3,T);B(x,.08,-6,.65,.06,.27,'d09254')}
+ local(-1.6,8);guide(3,-6.9,'Walker','We have reached the sea. A handful of salt has come to stand for the right to make our own.')
+}
+
 if(place==='stone'){
 for(let i=0;i<20;i++)hill(rnd()*70-35,-32,6+rnd()*9,3+rnd()*6,'b28559')
 for(let s of [-1,1]){

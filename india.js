@@ -17,12 +17,12 @@ const events=`-2500|Gujarat|Dholavira|Harappan city life|Stone walls divided the
 1591|Telangana|Hyderabad|A new capital|Muhammad Quli Qutb Shah founded Hyderabad on the Musi River.
 1650|Delhi|Shahjahanabad|The walled city|Shah Jahan’s new capital brought markets, workshops and residential lanes together near the Red Fort.|delhi
 1674|Maharashtra|Raigad|Shivaji’s coronation|The coronation at Raigad affirmed Maratha sovereignty.
-1680|Arunachal Pradesh|Tawang|Monastic foundation|Tawang monastery developed into a centre of Buddhist learning in the eastern Himalayas.
+1680|Arunachal Pradesh|Tawang|Monastic foundation|Tawang monastery developed into a centre of Buddhist learning in the eastern Himalayas.|tawang
 1727|Rajasthan|Jaipur|A planned capital|Sawai Jai Singh II founded Jaipur with broad avenues and planned commercial streets.|pink
 1732|Maharashtra|Pune|Shaniwar Wada|The Peshwa residence became a centre of Maratha administration.|wood
 1757|West Bengal|Plassey|Company power in Bengal|The East India Company’s victory shifted political power in Bengal.
 1761|Puducherry|Pondicherry|Anglo-French rivalry|British forces captured the French settlement during the Seven Years’ War.
-1790|Punjab|Amritsar|Commerce around the shrine|Trade and pilgrimage supported workshops and markets around the sacred pool.
+1790|Punjab|Amritsar|Commerce around the shrine|Trade and pilgrimage supported workshops and markets around the sacred pool.|pool
 1817|Odisha|Khurda|Paika rebellion|Bakshi Jagabandhu led resistance against Company rule and changes to landholding.
 1829|Meghalaya|Khasi Hills|Khasi resistance|Tirot Sing opposed British road construction and the expansion of colonial control.
 1855|Jharkhand|Bhognadih|Santhal Hul|Sidhu and Kanhu helped lead an uprising against exploitation by colonial officials, landlords and moneylenders.
@@ -30,12 +30,12 @@ const events=`-2500|Gujarat|Dholavira|Harappan city life|Stone walls divided the
 1858|Delhi|Delhi|Crown rule|The British Crown assumed direct administration from the East India Company.
 1885|Maharashtra|Bombay|Indian National Congress|The first session brought delegates together to discuss political reform.
 1891|Manipur|Imphal|Anglo-Manipur War|British victory reshaped the political administration of the kingdom.
-1905|West Bengal|Calcutta|Swadeshi movement|The partition of Bengal prompted protests and campaigns for locally manufactured goods.
+1905|West Bengal|Calcutta|Swadeshi movement|The partition of Bengal prompted protests and campaigns for locally manufactured goods.|tram
 1906|Andaman and Nicobar Islands|Port Blair|Cellular Jail|The colonial prison was completed. Many independence activists were imprisoned here.
 1910|Chhattisgarh|Bastar|Bhumkal uprising|Forest restrictions and colonial interference contributed to widespread resistance.
 1919|Punjab|Amritsar|Jallianwala Bagh|British troops fired on a gathering of civilians. The massacre intensified opposition to colonial rule.
 1922|Andhra Pradesh|Manyam|Rampa rebellion|Adivasi communities resisted colonial forest restrictions under Alluri Sitarama Raju’s leadership.
-1930|Gujarat|Dandi|Salt March|Gandhi and fellow marchers challenged the colonial salt monopoly on the coast.
+1930|Gujarat|Dandi|Salt March|Gandhi and fellow marchers challenged the colonial salt monopoly on the coast.|salt
 1930|Uttarakhand|Tiladi|Forest rights protest|People gathered to oppose restrictions on access to forests in Tehri Garhwal.
 1942|Maharashtra|Bombay|Quit India|The Congress called for an end to British rule at Gowalia Tank.
 1947|Delhi|New Delhi|Independence and Partition|Independence came alongside the division of British India, mass migration and communal violence.

@@ -451,10 +451,10 @@ function person(x,z,step=0,id=-1){
  }
  const waist=woman?.192:.229,shoulder=woman?.245:.275
  for(const s of [-1,1]){
-  const p=s*.116,foot=s*step
+  const p=s*.116,foot=s*step*(legs?1:.48)
   box(p,0,foot+.035,.157,.097,.259,boot)
-  band(p,.08,foot,.067,.076,.46,.094,.104,geo?cream:bottom,8)
-  band(p,.53,foot,.095,.1,.39,.115,.119,bottom,8)
+  band(p,.08,foot,.067,.076,legs?.46:.31,.094,.104,geo?cream:bottom,8)
+  if(legs)band(p,.53,foot*.75,.095,.1,coat?.15:.34,.092,.085,bottom,8)
  }
  const hem=legs?(coat?.57:.85):mode==='paris'?.36:.115
  const flare=legs?.27:geo?.483:mode==='paris'||mode==='desert'?.41:japanese?.245:.313
@@ -464,7 +464,12 @@ function person(x,z,step=0,id=-1){
   band(0,hem+.012,0,flare+.003,flare*.78+.004,.028,flare-.002,flare*.78,edge,16)
   if(!city)band(0,hem+.057,0,flare-.004,flare*.78-.002,.012,flare-.006,flare*.78-.003,accent,16)
  }
- if(geo&&woman)quad([-.29,.16,.34],[.29,.16,.34],[.12,.95,.156],[-.12,.95,.156],cream)
+ if(geo&&woman){
+   for(let j=-3;j<3;j++){
+    const point=(k,r,y)=>[sin(k*.203)*r,y,cos(k*.203)*r*.78+.014]
+    quad(point(j,.467,.16),point(j+1,.467,.16),point(j+1,.195,.939),point(j,.195,.939),cream)
+   }
+  }
  if(sari||wrapped||cape||mode==='mountain'){
   for(let k=-2;k<=2;k++)strip(k*.049,hem+.09,flare*.78-.001,k*.023,.961,.154,.009,k%2?accent:edge)
  }
@@ -486,8 +491,8 @@ function person(x,z,step=0,id=-1){
   }
   if(sari||robe){box(-.171,.52,-.193,.157,.79,.048,sari?fabric:accent);box(-.17,.547,-.221,.16,.024,.01,edge)}
  }else{
-  quad([-.106,1.34,.125],[.106,1.34,.125],[0,1.111,.184],[0,1.111,.184],cream)
-  if(!woman)strip(0,1.295,.169,0,1.096,.192,.025,geo?cream:accent)
+  quad([-.106,1.34,.125],[.106,1.34,.125],[0,1.111,.218],[0,1.111,.218],cream)
+  if(!woman)strip(0,1.295,.18,0,1.096,.23,.025,geo?cream:accent)
   for(let k=0;k<3;k++)box(0,1.01+k*.042,.17,.018,.018,.018,edge)
  }
  for(const s of [-1,1]){
@@ -505,7 +510,7 @@ function person(x,z,step=0,id=-1){
  band(0,h-.215,.021,.073,.088,.092,w*.91,.159,skin,16)
  band(0,h-.123,.009,w*.91,.169,.12,w,.191,skin,16)
  band(0,h-.003,.009,w,.191,.17,w*.94,.169,skin,16)
- band(0,h+.167,0,w,.18,.082,.1,.102,skin)
+ band(0,h+.167,0,w,.18,.032,.1,.102,hair)
  const gap=.077+(n%3)*.006
  for(const s of [-1,1]){
   oval(s*w,h-.044,0,.04,.066,.051,skin)
@@ -515,13 +520,13 @@ function person(x,z,step=0,id=-1){
   oval(u,h,.203,.026,.028,.009,i%3?'492732':'39463e')
   box(u-.006,h+.003,.213,.012,.011,.006,'fffdf7')
   strip(u-s*.046,h+.02,.211,u+s*.053,h+.028,.203,woman?.008:.006,ink)
-  strip(u-s*.041,h+.062,.198,u+s*.021,h+.078,.186,woman?.009:.014,hair)
-  strip(u+s*.021,h+.078,.186,u+s*.056,h+.063,.159,.008,hair)
-  strip(0,h-.132,.181,s*.046,h-.121,.175,.009,woman?'9e3643':'7b3934')
+  strip(u-s*.041,h+.078,.198,u+s*.021,h+.085,.186,woman?.009:.014,hair)
+  strip(u+s*.021,h+.085,.186,u+s*.056,h+.063,.159,.008,hair)
+  strip(0,h-.132,.181,s*.046,h-.116,.175,.009,woman?'9e3643':'7b3934')
  }
  oval(0,h-.061,.2,.026,.045,.03,skin)
  band(0,h+.121,0,w+.014,.196,.084,w,.193,hair)
- band(0,h+.205,0,w,.193,.061,.001,.001,hair)
+ band(0,h+.205,0,w,.193,.045,.001,.001,hair)
  oval(0,h+.047,-.11,w*1.14,.228,.173,hair)
  for(const s of [-1,1])oval(s*w*.89,h+.087,.051,.068,.107,.108,hair)
  if(woman){
@@ -556,7 +561,7 @@ function person(x,z,step=0,id=-1){
   }else if(robe||mode==='maratha'||mode==='khadi'||mode==='north'){
    const hat=mode==='khadi'||mode==='north'?cream:accent
    for(let k=0;k<3;k++)band(0,h+.126+k*.052,0,.244-k*.014,.219-k*.015,.057,.237-k*.014,.21-k*.015,hat)
-   band(0,h+.289,0,.2,.18,.048,0,0,hat)
+   band(0,h+.282,0,.22,.193,.065,0,0,hat)
   }else if(city&&n%4===3){
    oval(0,h+.196,.033,.268,.099,.257,accent)
    box(0,h+.143,.198,.32,.02,.158,accent)

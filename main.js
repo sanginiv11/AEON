@@ -45,8 +45,23 @@ function library(filter){if(room===2)return timelines(filter);
 show('<h1>'+titles[room]+'</h1><input placeholder="Search records" aria-label="Search records"><section></section>')
 let f=$('input');f.value=filter;f.oninput=()=>{let list=records.filter(r=>(room===2||r[1]!=='1991')&&r.join(' ').toLowerCase().includes(f.value.toLowerCase())).sort((a,b)=>room===2?a[1]-b[1]:a[0].localeCompare(b[0]))
 $('section').innerHTML=list.map(([n,d,t,p,url])=>'<details><summary style="cursor:pointer;padding:15px 0;border-bottom:1px solid #fff3">'+(room===2?d+' · '+n:n+' · '+d)+' — '+t+'</summary><p>'+p+'</p><a target="_blank" href="'+url+'">Visit institution</a></details>').join('')||'No matching entries in this starter collection. <button onclick="library(\'\')">All records</button>'};f.oninput()}
-function simulate(){show('<h1>Simulation</h1><b>India · 1991</b><h2>What if reforms had been delayed?</h2><p>Start both economies at 100. Assume 5% annual growth after reforms. Choose the delay and growth rate before reforms.</p><label>Delay <b id=d></b><input type=range value=10 min=0 max=30></label><label>Annual growth <b id=g></b><input type=range min=-2 max=9 step=.5 value=3></label><output></output><small>Illustrative compound growth over 30 years. These assumptions cannot establish the actual effect of reforms.</small>')
-article.oninput=()=>{if(room!==3)return;let [a,b]=[...article.querySelectorAll('input')].map(i=>+i.value);$('#d').textContent=a+' years';$('#g').textContent=b+'%';$('output').innerHTML='2021 baseline · 432<br>Delayed reforms · '+Math.round((1+b/100)**a*100*1.05**(30-a))};article.oninput()}
+function simulate(){
+ show('<h1>India · 1991</h1><h2>What if reforms came later?</h2><small>Two hypothetical economies start at 100. Change one assumption at a time to compare their paths.</small>'+
+ [['Delay in years',0,30,1,10],['Growth before reforms (%)',-2,9,.5,3],['Growth after reforms (%)',-2,9,.5,5],['Compare in',1992,2021,1,2021]].map(([n,min,max,step,v])=>'<label style="display:block;margin-top:12px">'+n+' · <b></b><input type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+v+'"></label>').join('')+
+ '<div id="comparison"></div><output></output><small>Each year compounds at the selected rate. Both paths use the same post-reform rate. This illustration uses assumed growth, without historical GDP data or causal estimates.</small><button id="defaults">Reset assumptions</button>')
+ const inputs=[...article.querySelectorAll('input')]
+ function update(){
+  const [delay,before,after,year]=inputs.map(i=>{i.previousElementSibling.textContent=i.value;return +i.value})
+  const values=Array.from({length:year-1990},(_,i)=>[100*(1+after/100)**i,100*(1+before/100)**Math.min(i,delay)*(1+after/100)**Math.max(0,i-delay)])
+  const [base,alt]=values.at(-1),max=Math.max(...values.flat()),min=Math.min(...values.flat())
+  const lines=['#80caff','#ffc770'].map((c,k)=>'<polyline fill="none" stroke="'+c+'" stroke-width="3" '+(k?'stroke-dasharray="6 4"':'')+' points="'+values.map((v,i)=>[5+310*i/(values.length-1),93-85*(v[k]-min)/(max-min||1)].join(',')).join(' ')+'"/>').join('')
+  $('#comparison').innerHTML='<svg aria-label="Compound growth paths" viewBox="0 0 320 116">'+lines+'<g fill="white" font-size="12"><text x="4" y="114">1991</text><text x="284" y="114">'+year+'</text></g></svg><span style="color:#80caff">Immediate '+base.toFixed(1)+'</span> · <span style="color:#ffc770">Delayed '+alt.toFixed(1)+'</span>'
+  $('output').textContent='Difference in '+year+' · '+((alt/base-1)*100).toFixed(1)+'%'
+ }
+ inputs.forEach(i=>i.oninput=update)
+ $('#defaults').onclick=()=>{inputs.forEach(i=>i.value=i.defaultValue);update()}
+ update()
+}
 function enter(i,f=''){reset();if(!i)return;room=i;highlight();walker.style.transition='all .65s';x=i*25;y=31;move();timer=setTimeout(()=>i===3?simulate():library(f),660)}
 titles.forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>enter(i);nav.append(b)})
 function move(){walker.style.left=x+'%';walker.style.bottom=y+'%';walker.style.transform='translateX(-50%) scale('+(1-(y-10)/55)+')';walker.style.transformOrigin='bottom'}

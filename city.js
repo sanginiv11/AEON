@@ -10,7 +10,11 @@ shader(gl.FRAGMENT_SHADER,'precision mediump float;varying vec3 col;void main(){
 gl.linkProgram(program);gl.useProgram(program);gl.enable(gl.DEPTH_TEST)
 const U=n=>gl.getUniformLocation(program,n),sin=Math.sin,cos=Math.cos,pi=Math.PI
 let data=[],walls=[]
-function quad(a,b,c,d,color,f=1){let n=parseInt(color,16),rgb=[n>>16,n>>8&255,n&255].map(v=>v*f/255);for(let v of [a,b,c,a,c,d])data.push(...v,...rgb)}
+function quad(a,b,c,d,color,f=1){
+ // Bake subtle variation into stone, timber and plaster on both renderers.
+ if(Math.abs(a[1]-b[1])<.001 && Math.abs(b[1]-c[1])>.01)
+   f*=.96+.04*Math.sin(a[0]*17+a[2]*11+a[1]*4)
+ let n=parseInt(color,16),rgb=[n>>16,n>>8&255,n&255].map(v=>v*f/255);for(let v of [a,b,c,a,c,d])data.push(...v,...rgb)}
 function box(x,y,z,w,h,l,c,solid=false){
 let a=x-w/2,b=x+w/2,r=z-l/2,s=z+l/2,t=y+h
 if(solid)walls.push([a-.32,b+.32,r-.32,s+.32])
@@ -122,12 +126,45 @@ for(let t of [-1,1]){path(0,t*10,8,20,'ebb878');block(0,22*t,20,7,2,red);B(0,0,2
 path(0,0,36,7,'ebba89')
 for(let i=-8;i<=8;i++)quad([i*.5,5+Math.abs(i)*.14,7],[i*.5+.45,5+Math.abs(i)*.14,7],[i*.5+.22,4.3+Math.abs(i)*.14,7],[i*.5,5+Math.abs(i)*.14,7],i%2?gold:teal)
 local(3,9);guide(-6,1,'Planner','Two streets meet here. Look along each one to see how the plots line up.')}
-}else{
+}else buildDelhi(0)
+function buildDelhi(era){
 box(0,-.3,0,100,.29,100,'ce9e77')
 for(let i=-10;i<=10;i++)for(let j=-20;j<=20;j++)box(i*1.2+(j%2)*.6,-.02,j,1.18,.02,.98,['d5ad83','d2a679','deb488'][(i+j+30)%3])
+if(era){
+ box(0,0,0,5,.015,42,era===3?'494352':'8e8175')
+ for(let side of [-1,1]){
+ if(era<3){
+ box(.72*side,.015,0,.085,.02,42,'cbd1cd')
+ box(.72*side,5,0,.032,.035,42,dark)
+ }else for(let j=-9;j<=9;j++)box(2*side,.015,j*2,.09,.015,1,white)
+ }
+}
 for(let sign of [-1,1]){
 for(let j=0;j<12;j++){
 let z=j*3.6-19.8,x=sign*(Math.abs(z)<5.5?11:7),h=4.1+(j*7%5)*.55
+if(era){
+ const modern=era===3
+ const facade=modern?['58617a','a8826c','576977']:['caa477','dbcca8','a57a64']
+ const floors=modern?3+j%4:1+j%2
+ const front=x-sign*2.05
+ box(x,0,z,4,3+floors*2.3,3.6,facade[j%3],true)
+ for(let f=0;f<floors;f++){
+   let y=3+f*2.3
+   box(front,y,z,.7,.17,3.6,modern?'33465a':white)
+   for(let k=-1;k<=1;k++)box(front,y+.48,z+k,.18,1.42,.8,modern&&(f+j+k)%3?'ffd578':'364353')
+   if(!modern)for(let k=-6;k<=6;k++)box(front-sign*.3,y,z+k*.24,.07,.8,.05,dark)
+ }
+ box(front,0,z,.22,2.45,3.1,dark)
+ box(front-sign*.35,2.3,z,1,.55,3.3,[teal,'ad3b32','405889'][j%3])
+ box(x-sign*3.4,0,z,1.25,1,3,wood,true)
+ for(let k=-1;k<=1;k++)box(x-sign*3.4,1,z+k,.78,.23+.12*(k+1),.86,modern?'86bdce':white)
+ if(j%3===0){
+   ring(x-sign*3.4,1,z,.06,3,.06,dark)
+   box(x-sign*3.4,4,z,.4,.62,.4,'ffdc81')
+   if(era===2)for(let k=0;k<3;k++)box(x-sign*3.4,3.65-k*.24,z+.63,.05,.24,1.25,['ed872d',white,'318658'][k])
+ }
+ continue
+}
 if(setting){h=kind==="stone"?2.9:kind==="coast"?3.2:kind==="temple"?3.4:h;box(x,0,z,4,h,3.6,setting[4],true)}else box(x,0,z,4,h,3.6,[red,'db9660','dbb380','af5539'][j%4],true)
 box(x,h,z,4.5,.24,3.65,white)
 for(let k=-1;k<=1;k++){box(x-sign*2.02,h-1.45,z+k,.1,1,.63,dark);box(x-sign*2.11,h-.49,z+k,.28,.09,.88,white)}
@@ -185,8 +222,10 @@ function person(x,z,c,step=0){for(let s of [-1,1]){box(x+s*.14,0,z+s*step,.18,.5
 ring(x,.32,z,.41,1.06,.28,c);ring(x,.95,z,.35,.09,.34,gold);ring(x,1.36,z,.21,.36,.21,'a76546');ring(x,1.64,z,.27,.16,.25,white);ring(x,1.8,z,.25,.1,.08,white)}
 const people=[[-2.5,11,'Cloth merchant','Feel the weave of this cotton. The dyer kept one strip pale by tying it tightly before dipping it in indigo.'],[2.5,5,'Spice seller','Rub a cardamom pod between your fingers. The fragrance tells you more than its colour.'],[-5,0,'Potter','The clay stays cool as water seeps through tiny pores and evaporates.'],[2.5,-7,'Scribe','I cut a reed pen at an angle so a single stroke can change from thick to thin.'],[-2.5,-15,'Builder','Look up at the dome. We use temporary wooden supports while an arch takes shape.']]
 if(setting)people.splice(0,people.length,...residents)
-people.forEach(([x,z],i)=>{person(x,z,[teal,red,'8870aa',gold,'577855'][i]);walls.push([x-.56,x+.56,z-.56,z+.56])})
-const world=data,ctx=hardware?null:canvas.getContext('2d')
+function addPeople(){people.forEach(([x,z],i)=>{person(x,z,[teal,red,'8870aa',gold,'577855'][i]);walls.push([x-.56,x+.56,z-.56,z+.56])})
+}
+addPeople()
+let world=data,ctx=hardware?null:canvas.getContext('2d')
 let previous=''
 function cpu(dist,s,c,moving,dt){
 let id=[x,z,pitch,yaw,dist,innerWidth,innerHeight].join()
@@ -216,7 +255,7 @@ let z=u*d+v*g+(1-u-v)*m,idx=y*w+x;if(z>depth[idx]){depth[idx]=z;colors[idx]=colo
 }}}}
 paintMesh(world);if(dist>1){data=[];phase+=dt*10;person(x,z,'36355c',moving?.17*sin(phase):0);paintMesh(data)}
 ctx.putImageData(im,0,0)}
-const staticBuffer=gl.createBuffer(),dynamic=gl.createBuffer(),count=data.length/6
+let staticBuffer=gl.createBuffer(),dynamic=gl.createBuffer(),count=data.length/6
 gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)
 function render(buf,n){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let a of ['p','c']){let loc=gl.getAttribLocation(program,a);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,a==='p'?0:12)}gl.drawArrays(gl.TRIANGLES,0,n)}
 let x=0,z=14,yaw=0,pitch=place==="chola"?.22:-.1,first=false,keys={},last=0,drag=null,phase=0,timeout
@@ -232,6 +271,38 @@ canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e}
 canvas.onpointermove=e=>{if(drag){yaw+=(e.clientX-drag.clientX)*.006;pitch=Math.max(-.65,Math.min(.65,pitch-(e.clientY-drag.clientY)*.005));drag=e}}
 canvas.onlostpointercapture=()=>drag=null
 for(let k of 'awds'){let b=document.createElement('button');b.textContent=k.toUpperCase();b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[k]=1};b.onlostpointercapture=()=>keys[k]=0;document.querySelector('#pad').append(b)}
+if(place==='delhi'){
+  const years=[1650,1911,1947,2026]
+  const era=document.createElement('div')
+  era.id='era'
+  era.innerHTML='<label>Delhi · <output>1650</output><input aria-label="Delhi era" type="range" min="0" max="3" value="0"></label><div>1650 · 1911 · 1947 · 2026</div>'
+  document.body.append(era)
+  const slider=era.querySelector('input')
+  slider.onkeydown=e=>e.stopPropagation()
+  slider.oninput=()=>{
+    const i=+slider.value
+    era.querySelector('output').textContent=years[i]
+    slider.setAttribute('aria-valuetext',years[i])
+    document.title=document.querySelector('strong').textContent='Delhi · '+years[i]
+    document.querySelector('small').textContent=['Shahjahanabad','Colonial tram street','Independence era','Contemporary market'][i]+' · Artistic interpretation'
+    note.textContent=''
+    data=[];walls=[]
+    buildDelhi(i)
+    people[0].splice(2,2,...[
+      ['Cloth merchant','Feel the weave of this cotton. The dyer tied strips tightly before dipping it in indigo.'],
+      ['Tram conductor','Mind the rails as you cross. The bell carries far above the market noise.'],
+      ['Printer','Everyone wants the latest edition. My hands are still black with ink from the morning run.'],
+      ['Shopkeeper','My grandparents sold fabric here. Today I send photographs of new patterns to customers across the country.']
+    ][i])
+    people[3].splice(2,2,...(i===0?['Scribe','I cut a reed pen at an angle to make both broad and narrow lines.']:['Bookseller','Our shelves carry books in several languages. People stop by to read the headlines.']))
+    addPeople()
+    world=data;count=data.length/6;previous=''
+    gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer)
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(world),gl.STATIC_DRAW)
+    document.body.style.background=['linear-gradient(#458aa9,#fce3b5 56%,#af7752)','linear-gradient(#6f8799,#e8d7b6)','linear-gradient(#ae7365,#ffce8b)','linear-gradient(#1c2354,#eb946a)'][i]
+  }
+}
+
 function loop(t){
 let dt=Math.min(.05,(t-last)/1000);last=t
 yaw+=dt*1.8*((keys.arrowright||0)-(keys.arrowleft||0))

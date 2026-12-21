@@ -42,6 +42,74 @@ IN Lucknow 26.85 80.95
 IN Udaipur 24.58 73.68
 IN Mysuru 12.3 76.64
 IN Bhopal 23.26 77.41
+US Chicago 41.88 -87.63
+US Miami 25.76 -80.19
+US Seattle 47.61 -122.33
+US Denver 39.74 -104.99
+US Boston 42.36 -71.06
+US Atlanta 33.75 -84.39
+US Dallas 32.78 -96.8
+US Houston 29.76 -95.37
+US Phoenix 33.45 -112.07
+US Detroit 42.33 -83.05
+US Philadelphia 39.95 -75.17
+US Baltimore 39.29 -76.61
+US Portland 45.52 -122.68
+US San_Diego 32.72 -117.16
+US Las_Vegas 36.17 -115.14
+US Austin 30.27 -97.74
+US San_Antonio 29.42 -98.49
+US New_Orleans 29.95 -90.07
+US Memphis 35.15 -90.05
+US Nashville 36.16 -86.78
+US Charlotte 35.23 -80.84
+US Raleigh 35.78 -78.64
+US Orlando 28.54 -81.38
+US Tampa 27.95 -82.46
+US Jacksonville 30.33 -81.65
+US Indianapolis 39.77 -86.16
+US Minneapolis 44.98 -93.27
+US St._Louis 38.63 -90.2
+US Kansas_City 39.1 -94.58
+US Oklahoma_City 35.47 -97.52
+US Salt_Lake_City 40.76 -111.89
+US Albuquerque 35.08 -106.65
+US Anchorage 61.22 -149.9
+US Honolulu 21.31 -157.86
+US Boise 43.62 -116.2
+US Omaha 41.26 -95.94
+US Pittsburgh 40.44 -80
+US Cleveland 41.5 -81.69
+US Milwaukee 43.04 -87.91
+US Cincinnati 39.1 -84.51
+US Columbus 39.96 -83
+US Buffalo 42.89 -78.88
+US San_Jose 37.34 -121.89
+US Sacramento 38.58 -121.49
+US Richmond 37.54 -77.44
+US Santa_Fe 35.69 -105.94
+US Fargo 46.88 -96.79
+US Billings 45.78 -108.5
+CA Montréal 45.5 -73.57
+CA Toronto 43.65 -79.38
+CA Québec_City 46.81 -71.21
+CA Edmonton 53.55 -113.49
+CA Calgary 51.05 -114.07
+CA Winnipeg 49.9 -97.14
+CA Halifax 44.65 -63.57
+CA Victoria 48.43 -123.37
+CA Whitehorse 60.72 -135.06
+CA Yellowknife 62.45 -114.37
+CA Saskatoon 52.13 -106.67
+MX Guadalajara 20.67 -103.35
+MX Monterrey 25.69 -100.32
+MX Cancún 21.16 -86.85
+MX Tijuana 32.51 -117.04
+MX Puebla 19.04 -98.21
+MX Oaxaca 17.07 -96.73
+MX Mérida 20.97 -89.62
+MX Veracruz 19.17 -96.13
+CU Santiago_de_Cuba 20.02 -75.83
 US Washington 38.9 -77.04
 US Los_Angeles 34.05 -118.24
 US San_Francisco 37.77 -122.42
@@ -73,9 +141,9 @@ function markers(){
   if(!o)continue
   let xy=project(o);if(!xy)continue
   let [x,y]=xy
-  if(Math.hypot(x-280,y-280)>268||visible.some(v=>Math.hypot(x-v.x,y-v.y)<(zoom===1?29:19)))continue
+  if(Math.hypot(x-280,y-280)>268||visible.some(v=>Math.hypot(x-v.x,y-v.y)<(zoom===1?14:12)))continue
   visible.push({x,y,o})
-  ctx.beginPath();ctx.arc(x,y,o===active?10:o.walks.length?7:5,0,7)
+  ctx.beginPath();ctx.arc(x,y,o===active?10:o.walks.length?6:4,0,7)
   ctx.fillStyle=o===active?'white':o.walks.length?'#ffd16b':'#93e3fa'
   ctx.strokeStyle='#071933';ctx.lineWidth=3;ctx.fill();ctx.stroke()
  }
@@ -114,7 +182,7 @@ cv.onpointerup=e=>{
  let r=cv.getBoundingClientRect(),x=560*(e.clientX-r.left)/r.width,y=560*(e.clientY-r.top)/r.height
  if(Math.hypot(x-280,y-280)>280)return
  let nearest=visible.map(v=>[Math.hypot(v.x-x,v.y-y),v.o]).sort((a,b)=>a[0]-b[0])[0]
- if(nearest&&nearest[0]<24)return atlas(nearest[1])
+ if(nearest&&nearest[0]<17){if(zoom<2)scaleGlobe(3);return atlas(nearest[1])}
  let a=(x-280)/280/zoom,b=(280-y)/280/zoom
  let [p,q]=coords(a,b,Math.sqrt(Math.max(0,1-a*a-b*b)))
  lon=q;lat=p;scaleGlobe(zoom*1.6)
@@ -126,21 +194,28 @@ const titles=['Observatory','Archive','History','Simulation']
 function reset(){clearTimeout(timer);dlg.close();document.body.className='';room=0;walker.style.transition='';x=50;y=10;move();draw();highlight()}
 function highlight(){[...nav.children].forEach((b,i)=>b.classList.toggle('active',i===room))}
 function show(html){article.innerHTML=html;if(!dlg.open)dlg.showModal()}
+const north=new Set('US CA MX CU GL BM BZ GT HN SV NI CR PA BS HT DO JM PR AG AI AW BB BQ CW DM GD GP KN KY LC MF MQ MS SX TC TT VC VG VI BL PM'.split(' '))
+function norm(t){return t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
 function atlas(o){
  if(!document.body.classList.contains('atlas')){reset();document.body.className='atlas';dlg.show()}
  focusPin=o;selected=o.code;lat=o.p;lon=o.q;draw()
- article.innerHTML='<h1></h1><div id="nation"></div><input id="findPlace" placeholder="Find a city or country" aria-label="Find a city or country"><div id="matches"></div><select aria-label="Place"></select><section></section>'
+ article.innerHTML='<h1></h1><div id="nation"></div><input id="findPlace" placeholder="Find a city or country" aria-label="Find a city or country"><div id="matches"></div><select aria-label="Place"></select><div id="choices"></div><section></section>'
  $('article h1').textContent=o.name
  $('#nation').textContent=names.of(selected)+' · '+Math.abs(lat).toFixed(2)+(lat<0?'° S':'° N')+' · '+Math.abs(lon).toFixed(2)+(lon<0?'° W':'° E')
  let s=$('select'),input=$('#findPlace')
  function list(){
   s.replaceChildren()
-  let query=input.value.trim().toLowerCase()
+  let query=norm(input.value.trim())
   pins.forEach((v,i)=>{
    let label=names.of(v.code)+' · '+v.name
-   if((label+' '+v.walks.map(w=>w[2]).join(' ')).toLowerCase().includes(query))s.add(new Option(label,i,false,v===o))
+   if(norm(label+' '+v.walks.map(w=>w[2]).join(' ') + (north.has(v.code)?' North America':'')+(v.code==='US'?' USA US United States of America':'')).includes(query))s.add(new Option(label,i,false,v===o))
   })
   $('#matches').textContent=query?s.length+' matches':''
+  const choices=$('#choices');choices.replaceChildren()
+  const list=query?[...s.options].map(opt=>pins[opt.value]):pins.filter(v=>v.code===selected&&v!==o)
+  for(const city of list.sort((a,b)=>a.name.localeCompare(b.name))){
+    let btn=document.createElement('button');btn.textContent=city.name;btn.onclick=()=>{scaleGlobe(Math.max(zoom,4));atlas(city)};choices.append(btn)
+  }
   s.disabled=!s.length;if(query&&s.length){s.insertBefore(new Option('Choose a match',''),s.firstChild);s.selectedIndex=0}
  }
  list();input.oninput=list
@@ -217,3 +292,35 @@ $('#locate').onclick=atlas
 function populate(){const q=field.value.toLowerCase().trim();menu.innerHTML=codes.filter(k=>names.of(k).toLowerCase().includes(q)||k.toLowerCase()===q).map(k=>'<option value="'+k+'">'+names.of(k)+'</option>').join('');if(!q)menu.value=selected;render()}
 menu.onchange=render;field.oninput=populate;populate()
 }
+const stageEl=$('#stage'),pause=$('#motion')
+let paused=matchMedia('(prefers-reduced-motion: reduce)').matches,restUntil=0
+function syncMotion(){
+ stageEl.classList.toggle('still',paused)
+ pause.textContent=paused?'Resume motion':'Pause motion'
+}
+pause.onclick=()=>{paused=!paused;restUntil=0;syncMotion()}
+syncMotion()
+for(let i=0;i<42;i++){
+ const fleck=document.createElement('span')
+ fleck.className='fleck'
+ fleck.style.cssText='left:'+Math.random()*100+'%;animation-duration:'+(8+Math.random()*14)+'s;animation-delay:-'+Math.random()*20+'s'
+ stageEl.prepend(fleck)
+}
+for(let type of ['pointerdown','pointermove','wheel'])cv.addEventListener(type,()=>restUntil=Date.now()+8000)
+let lastSpin=performance.now()
+setInterval(()=>{
+ const now=performance.now(),dt=Math.min(now-lastSpin,150);lastSpin=now
+ if(paused||document.hidden||dlg.open||touches.size||zoom>1||Date.now()<restUntil||cv.matches(':hover'))return
+ lon=(lon+dt*.003+360)%360;redraw()
+},85)
+const tip=$('#pinTip')
+cv.addEventListener('pointermove',e=>{
+ const r=cv.getBoundingClientRect()
+ let v=visible.find(v=>Math.hypot((e.clientX-r.left)*560/r.width-v.x,(e.clientY-r.top)*560/r.height-v.y)<13)
+ tip.hidden=!v||!!drag
+ if(v){tip.textContent=v.o.name+' · '+names.of(v.o.code);tip.style.left=Math.max(92,Math.min(innerWidth-92,e.clientX))+'px';tip.style.top=(e.clientY-45)+'px'}
+})
+cv.addEventListener('pointerleave',()=>tip.hidden=true)
+cv.addEventListener('pointerdown',()=>tip.hidden=true)
+$('#west').onclick=()=>{scaleGlobe(3.3);atlas(pins.find(v=>v.code==='US'&&v.name==='Chicago'));let f=$('#findPlace');f.value='North America';f.oninput()}
+$('#east').onclick=()=>{show('<h1>Water in the desert</h1><p>Dholavira · c. 2500 BCE</p><p>Harappan builders collected seasonal runoff in reservoirs. Look for the stepped edges as you cross the causeway. How would you reach the water as its level fell?</p><a class="visit" href="delhi.html?scene=stone&year=-2500">Walk through Dholavira</a>')}

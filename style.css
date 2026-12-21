@@ -3,3 +3,17 @@
 .event{border-left:1px solid #b18c51;padding-left:16px}.event b{display:block;font-size:20px}section a{display:block;margin:18px 0}
 .visit{background:#402117;color:#ffe5b9;padding:10px 16px;text-decoration:none;border:1px solid #c19761}.city{position:absolute;right:4%;bottom:11%}.atlas .city{display:none}@media(max-width:620px){.city{font-size:13px;padding:8px;bottom:9%}}
 #zoom{position:absolute;z-index:4;left:106%;top:50%;transform:translateY(-50%);display:grid;background:#07152ee8;border:1px solid #ba995e;border-radius:8px}#zoom button{height:38px;width:49px;font:22px Georgia}#zoom #scale{font:13px Arial;border-block:1px solid #ba995e66}#nation,#matches{font:14px Arial;color:#d4c19e}#findPlace{margin-top:15px;cursor:text}article h1{overflow-wrap:anywhere;margin-bottom:4px}#orb i{pointer-events:none}@media(max-width:650px){#zoom{left:100%}#zoom button{width:40px}}
+.pillar{position:absolute;top:39%;width:15%;padding:16px 4px;background:linear-gradient(90deg,#0b1425,#182641,#0b1425);border:1px solid #bd9661;outline:1px solid #ad854975;outline-offset:4px;color:#ffdda1;font-size:clamp(16px,1.5vw,23px);box-shadow:0 0 28px #faba5c38}
+.pillar small,.pillar b{display:block;font:13px Arial;color:#f9dfb1;margin:6px 0}.pillar b{font-size:26px;animation:pulse 3s infinite alternate}
+#west{left:11%}#east{right:11%}#motion{position:absolute;bottom:11%;left:4%;font:14px Arial;color:#f4d99f;padding:10px;border:1px solid #bf995d88;background:#0c1426}
+.atlas .pillar,.atlas #motion{display:none}
+#choices{display:flex;flex-wrap:wrap;gap:6px;max-height:130px;overflow:auto;margin:8px 0}
+#choices button{font:14px Arial;width:auto;margin:0;padding:7px 10px}
+#pinTip{position:fixed;transform:translateX(-50%);background:#091324;color:#ffe2ad;padding:7px 12px;border:1px solid #b79764;pointer-events:none;z-index:8;font-size:14px}
+.fleck{position:absolute;bottom:0;height:3px;width:3px;background:#ffdc8f;box-shadow:0 0 8px #ffcb62;border-radius:100%;pointer-events:none;animation:drift 12s linear infinite}
+@keyframes drift{0%{transform:translateY(0);opacity:0}40%{opacity:.9}100%{transform:translate(35px,-98vh);opacity:0}}
+@keyframes pulse{to{text-shadow:0 0 15px gold;transform:translateY(-3px)}}
+@keyframes orbit{to{transform:rotate(360deg)}}
+#orb i:first-child{animation:orbit 65s linear infinite}
+.still *{animation-play-state:paused!important}
+@media(max-aspect-ratio: 14/10){.pillar{top:74%;width:24%;padding:6px 2px;font-size:15px}#west{left:5%}#east{right:5%}.pillar b{display:none}.pillar small{font-size:12px}#motion{bottom:9%;padding:8px;font-size:13px}}

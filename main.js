@@ -230,7 +230,7 @@ for(const [code,items] of Object.entries(milestones)){
  for(const line of items){
   const year=parseInt(line),title=line.slice(line.indexOf(' ')+1)
   const [p,q]=places[code]
-  remember(year,code,names.of(code),p,q,title,null,code==='IN'&&year===1991?records[5][3]:'')
+  remember(year,code,names.of(code),p,q,title,earthRoutes[code]?.[3]===String(year)?'delhi.html?scene=world-'+code:null,code==='IN'&&year===1991?records[5][3]:'')
  }
 }
 const stops=[...byYear.keys()].sort((a,b)=>a-b)
@@ -267,7 +267,7 @@ function yearList(pin){
  for(const o of yearPins){
   const row=document.createElement('div');row.className='event'
   const b=document.createElement('h2')
-  b.textContent=o.name+(o.walk?' · '+names.of(o.code):'')
+  b.textContent=o.name+(o.walk&&o.name!==names.of(o.code)?' · '+names.of(o.code):'')
   const p=document.createElement('p');p.textContent=o.title
   row.append(b,p)
   if(o.summary){const detail=document.createElement('small');detail.textContent=o.summary;row.append(detail)}
@@ -386,18 +386,38 @@ function atlas(o){
  list();input.oninput=list
  s.onchange=()=>{if(s.value!=='')atlas(pins[s.value])}
  input.onkeydown=e=>{if(e.key==='Enter'&&s.length)atlas(pins[s.value||s.options[1]?.value])}
- $('section').innerHTML=o.walks.map(([y,r,c,t,p,w])=>'<a class="visit" href="delhi.html?scene='+w+'&year='+y+'">'+(y<0?-y+' BCE':y)+' · '+c+' · '+t+'</a>').join('')+(selected==='IN'?'<a href="india.html">All India walks</a>':'')+'<button id=read>Country history</button><small>Gold pins have 3D walks. Blue pins mark other places. Locations are approximate on this illustrated globe.</small>'
+ $('section').innerHTML=countryLink(selected)+o.walks.map(([y,r,c,t,p,w])=>'<a class="visit" href="delhi.html?scene='+w+'&year='+y+'">'+(y<0?-y+' BCE':y)+' · '+c+' · '+t+'</a>').join('')+(selected==='IN'?'<a href="india.html">All India walks</a>':'')+'<button id=read>Country history</button><small>Gold pins have 3D walks. Blue pins mark other places. Locations are approximate on this illustrated globe.</small>'
  $('#read').onclick=()=>enter(2,names.of(selected))
  dlg.scrollTop=0
 }
 $('#explore').onclick=()=>momentPin?yearList():atlas(focusPin||pins.find(p=>p.name==='Delhi'))
 $('#close').onclick=reset;dlg.oncancel=e=>{e.preventDefault();reset()}
+const countryWalks={...earthRoutes}
+capitals.forEach(([code],i)=>countryWalks[code]=archiveWalks[i])
+function countryLink(code){
+ const w=countryWalks[code]
+ return '<a class="visit" href="delhi.html?scene='+w[1]+'">Walk through '+w[2]+' · '+w[3]+' →</a>'
+}
+function worldDirectory(){
+ show('<h1>World walks</h1><small>One featured walk per country or territory. Regional architecture and imagined districts illustrate selected years. Landscapes may differ from actual event locations.</small><input type="search" aria-label="Find a walk" placeholder="Country, year or milestone"><p id="totalWalks"></p><section></section>')
+ const field=$('article input')
+ field.oninput=()=>{
+  const q=norm(field.value.trim())
+  const hits=codes.filter(k=>norm([names.of(k),k,...countryWalks[k].slice(2,5),k==='GB'?'UK':k==='US'?'USA':''].join(' ')).includes(q))
+  $('#totalWalks').textContent=hits.length+' of '+codes.length+' walks'
+  $('article section').innerHTML=hits.map(k=>{
+   const w=countryWalks[k]
+   return '<a class="visit" href="delhi.html?scene='+w[1]+'">'+names.of(k)+' · '+w[3]+'<br><small>'+w[4]+'</small></a>'
+  }).join('')
+ }
+ field.oninput();dlg.scrollTop=0;field.focus()
+}
 function walkLink(country){
  const walk=archiveWalks.find(w=>w[0]===country)
  return walk?'<a class="visit" href="delhi.html?scene='+walk[1]+'">Walk through '+walk[2]+' · '+walk[3]+' →</a>':''
 }
 function library(filter){if(room===2)return timelines(filter);
-show('<h1>'+titles[room]+'</h1><input placeholder="Search records" aria-label="Search records"><section></section>')
+show('<h1>'+titles[room]+'</h1><button onclick="worldDirectory()">Browse all world walks →</button><input placeholder="Search records" aria-label="Search records"><section></section>')
 let f=$('article input');f.value=filter;f.oninput=()=>{let list=records.filter(r=>(room===2||r[1]!=='1991')&&norm(r.join(' ')+' '+(archiveWalks.find(w=>w[0]===r[0])?.[2]||'')).includes(norm(f.value.trim()))).sort((a,b)=>room===2?a[1]-b[1]:a[0].localeCompare(b[0]))
 $('section').innerHTML=list.map(([n,d,t,p,url])=>'<details><summary style="cursor:pointer;padding:15px 0;border-bottom:1px solid #fff3">'+(room===2?d+' · '+n:n+' · '+d)+' — '+t+'</summary><p>'+p+'</p><a target="_blank" href="'+url+'">Visit institution</a></details>'+walkLink(n)).join('')||'No matching entries in this starter collection. <button onclick="library(\'\')">All records</button>'};f.oninput()}
 // Branches are authored counterfactuals. Two decisions compose a timeline.
@@ -409,7 +429,7 @@ const scenarios=[
  ['What if South Africa extended negotiations over its 1996 constitution?','Reopen public submissions','Set a firm negotiating deadline','More communities submit proposals. Negotiators need time to reconcile them.','The drafting team narrows the remaining disputes. Some communities feel excluded.','Fund local legal advice','Launch a national information campaign','Local advisers help residents bring claims, but coverage is uneven.','More people hear about their rights, but practical legal support remains scarce.']
 ]
 function simulate(){
- show('<h1>Simulation</h1><a class="visit" href="india.html">Explore India · '+events.length+' historical walks →</a><h2>Archive walks</h2><small>Explore five artistic reconstructions. Walk up to a resident and press E to talk.</small>'+archiveWalks.map(w=>walkLink(w[0])).join('')+'<h2>What if history changed?</h2><p>Choose a country, then make two decisions. Each choice reveals one imagined consequence.</p><small>Fictional scenarios, not forecasts.</small><section></section>')
+ show('<h1>Simulation</h1><button onclick="worldDirectory()">Browse all world walks →</button><a class="visit" href="india.html">Explore India · '+events.length+' historical walks →</a><h2>Archive walks</h2><small>Explore five artistic reconstructions. Walk up to a resident and press E to talk.</small>'+archiveWalks.map(w=>walkLink(w[0])).join('')+'<h2>What if history changed?</h2><p>Choose a country, then make two decisions. Each choice reveals one imagined consequence.</p><small>Fictional scenarios, not forecasts.</small><section></section>')
  records.slice(0,5).forEach(([country,date,title],i)=>{
   const b=document.createElement('button')
   b.textContent=country+' · '+date+' — '+title
@@ -482,6 +502,7 @@ selected=k
 const n=names.of(k),items=(milestones[k]||[]).slice()
 for(const [country,date,title,desc] of records)if(country===n&&!items.some(x=>x.startsWith(date+' ')))items.push(date+' '+desc)
 panel.innerHTML='<h2>'+n+'</h2>'+items.sort((a,b)=>parseInt(a)-parseInt(b)).map(item=>'<p class="event"><b>'+parseInt(item)+'</b>'+item.slice(item.indexOf(' ')+1)+'</p>').join('')+'<a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/'+encodeURIComponent(({US:'United States',GB:'United Kingdom',CG:'Republic of the Congo',CD:'Democratic Republic of the Congo',PS:'State of Palestine',TR:'Turkey',CI:'Ivory Coast',VA:'Vatican City',GE:'Georgia (country)'})[k]||n)+'#History">Further reading on Wikipedia</a><button id="locate">Show on Earth</button>'
+panel.insertAdjacentHTML('afterbegin',countryLink(k))
 const city=matched.find(o=>o.code===k)
 const walks=k==='IN'?events.filter(w=>query&&(w.slice(0,4).some(t=>norm(t).includes(query))||matched.some(o=>o.walks.includes(w)))):[]
 if(city||walks.length){
@@ -562,4 +583,5 @@ for(const left of [1.948,16.01,77.99,92.052]){
  stageEl.insertBefore(shaft,stageEl.firstChild)
 }
 
+if(location.hash==='#walks')worldDirectory()
 if(location.hash==='#archive')enter(1)

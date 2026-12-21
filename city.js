@@ -36,7 +36,8 @@ temple:key.get('year')==='1010'?['Thanjavur · 1010','Chola period','Sculptor','
 coast:['Kozhikode · 1498','Malabar coast','Trader','The monsoon winds set our sailing calendar. Pepper waits in storehouses for ships bound west.','945339'],
 pink:['Jaipur · 1727','Planned capital','Surveyor','A taut cord helps us mark straight streets. We leave space for the shops along each side.','c88654'],
 wood:['Pune · 1732','Peshwa period','Carpenter','The upper floor rests on timber beams. Inside the house, rooms face a courtyard.','935438']}
-const archiveScene=archiveWalks.find(w=>w[1]===kind)
+const route=earthRoutes[kind.slice(6)]&&kind.startsWith("world-")?earthRoutes[kind.slice(6)]:null
+const archiveScene=route||archiveWalks.find(w=>w[1]===kind)
 if(archiveScene)settings[kind]=[archiveScene[2]+' · '+archiveScene[3],archiveScene[4]]
 const idx=events.findIndex(e=>e[5]===kind&&e[0]===key.get('year'))
 const record=kind.startsWith('visit')?events[idx]:null
@@ -48,7 +49,7 @@ document.querySelector('strong').textContent=setting[0]
 document.querySelector('small').textContent=setting[1]+' · Artistic interpretation'
 document.body.style.background='linear-gradient(#538fa6,#ffe1ad 56%,#b98554)'
 }
-if(archiveScene){document.querySelector('a').href='./#archive';document.querySelector('a').textContent='All archive walks'}else if(key.has('scene')){document.querySelector('a').href='india.html';document.querySelector('a').textContent='India timeline'}
+if(route){document.querySelector('a').href='./#walks';document.querySelector('a').textContent='World walks'}else if(archiveScene){document.querySelector('a').href='./#archive';document.querySelector('a').textContent='All archive walks'}else if(key.has('scene')){document.querySelector('a').href='india.html';document.querySelector('a').textContent='India timeline'}
 const place=kind==='temple'?(key.get('year')==='1010'?'chola':'hampi'):kind
 let residents=[]
 if(setting&&!archiveScene){
@@ -401,8 +402,8 @@ const costumes=[
 ]
 function dressFor(era){
  const delhi=place==='delhi'
- lookSeed=archiveScene?archiveWalks.indexOf(archiveScene)+9:delhi?era+4:Math.max(0,idx)
- wardrobe=archiveScene?({republic:'north',rights:'georgian',postwar:'showa',fifth:'paris',democracy:'cape'})[kind]:
+ lookSeed=route?route.seed:archiveScene?archiveWalks.indexOf(archiveScene)+9:delhi?era+4:Math.max(0,idx)
+ wardrobe=route?(route.remote?'urban':({east:'mountain',temple:'woven',river:'woven',savanna:'woven',tropic:'woven',high:'mountain',monsoon:'north',steppe:'mountain',sand:'desert'})[route.group]||(+route[3]<1850?'georgian':+route[3]<1965?'paris':'urban')):archiveScene?({republic:'north',rights:'georgian',postwar:'showa',fifth:'paris',democracy:'cape'})[kind]:
   delhi?['court','north','khadi','urban'][era]:costumes[idx]||({stone:'indus',stupa:'drape',wood:'maratha',temple:'silk',tram:'bengal',pink:'desert',pool:'punjab',tawang:'mountain',coast:'coast',salt:'khadi'})[kind]||'north'
 }
 function person(x,z,step=0,id=-1){
@@ -418,7 +419,7 @@ function person(x,z,step=0,id=-1){
  const robe=['court','desert','mountain','punjab'].includes(mode)
  const wrapped=['assam','woven','indus','drape'].includes(mode)
  const sari=woman&&!city&&!japanese&&!geo&&!robe&&!wrapped
- const palette={
+ const palette=route?[route[6][5],route[6][4],route[6][3]]:{
   indus:['b24f34','edd39d','227573'],khadi:['f1e1be','cdceb1','446580'],bengal:['f8e7bb','9c2439','b37d37'],
   coast:['fff2c9','d9a141','226861'],silk:['b61f4c','128578','642860'],maratha:['5c3690','16765c','c94736'],
   desert:['dc3645','ef8b23','117b94'],court:['84204c','156461','313c81'],punjab:['208a84','c63865','e69c26'],
@@ -535,11 +536,11 @@ function person(x,z,step=0,id=-1){
    oval(0,1.187,.194,.037,.043,.02,metal)
    oval(0,1.187,.214,.019,.025,.009,'237a76')
   }
-  if(sari||mode==='desert'||mode==='north')oval(0,h+.082,.196,.015,.018,.012,'bb2837')
+  if(sari||!route&&mode==='desert'||mode==='north')oval(0,h+.082,.196,.015,.018,.012,'bb2837')
   if(geo){
    band(0,h+.165,0,.27,.24,.115,.158,.14,cream)
    band(0,h+.28,0,.16,.14,.047,.001,.001,cream)
-  }else if(mode==='paris'&&(hero||n%4===0)){
+  }else if(!route&&mode==='paris'&&(hero||n%4===0)){
    oval(0,h-.029,-.139,.308,.245,.196,hair)
    oval(-.053,h+.245,0,.3,.102,.26,fabric)
   }else if(cape){
@@ -578,7 +579,144 @@ const people=[[-2.5,11,'Cloth merchant','Feel the weave of this cotton. The dyer
 if(setting)people.splice(0,people.length,...residents)
 // Keep a continuous passage from the original landmark into the settlement.
 let lots=[],districts=[],arrival=49
+function buildWorld(w){
+ const [country,id,,year,title,areas,colors]=w,{seed,style,group,remote,warm,lines}=w
+ const [soil,sky,horizon,wall,trim,roof]=colors
+ const B=box,R=ring,stone='efdcba',water='33889d',glass='2d394b'
+ let state=seed
+ const rand=()=>((state=state*16807%2147483647)/2147483647)
+ districts=areas
+ document.body.style.background='linear-gradient(#'+sky+',#'+horizon+' 52%,#'+soil+')'
+ function lot(x,z,width,h,d,c){
+  B(x,0,z,width,h,d,c,true);lots.push([x,z,width,d])
+ }
+ function peak(x,z,h,r){
+  R(x,-.1,z,r,h,.15,remote?'849cae':'577568')
+  if(!warm&&(remote||['alpine','high','north'].includes(group)))R(x,h*.67,z,r*.35,h*.34,.03,'f7ffff')
+ }
+ function palm(x,z){
+  R(x,0,z,.22,4,.11,wood)
+  for(let i=0;i<8;i++){
+   let u=cos(i*pi/4),v=sin(i*pi/4)
+   quad([x,4,z],[x+u-v*.41,4.6,z+v+u*.41],[x+u*2.5,3.5,z+v*2.5],[x+u+v*.41,4.6,z+v-u*.41],i%2?'3d8349':'629537')
+  }
+ }
+ B(0,-.36,41,140,.35,156,soil)
+ if(remote){
+  arrivals=[[0,14,0],[0,25,pi],[0,50,pi],[0,70,pi],[0,90,pi]]
+  B(0,0,-30,156,.04,61,water);B(-36,0,56,61,.04,115,water)
+  for(let j=0;j<24;j++){
+   const z=rand()*110
+   peak(10+rand()*20,z,3+rand()*16,4+rand()*4)
+   R(-6-rand()*12,0,z,1+rand(),.5+rand()*2,.6,warm?'7d6d55':'e0f5ff')
+  }
+  for(let k=0;k<5;k++){
+   const v=[6,30,55,75,96][k]
+   if(k===1||k===3)for(let s of [-1,1])R(s*4,0,v,3,.06,3,water)
+   for(let j=0;j<8;j++){
+    const x=(j%2?1:-1)*(2.4+rand()*3),z=v+rand()*6
+    if(warm&&j%3===0)palm(x,z)
+    else peak(x,z,k===2?3+rand()*4:.35+rand(),1.2)
+   }
+  }
+  return
+ }
+ const coast=['peak','pier'].includes(style)||['island','port','tropic'].includes(group)
+ B(0,-.005,52,8,.024,115,year>=1950?'8e8980':'c4a485')
+ if(coast)B(0,.01,-29,125,.024,48,water)
+ for(let i=-4;i<=4;i++)peak(i*11,-31,4+rand()*15,8)
+ function columns(z,h,n){
+  for(let i=0;i<n;i++){
+   const x=(i-(n-1)/2)*1.89
+   R(x,0,z,.38,h,.31,stone);B(x,h-.42,z,.98,.42,.98,stone)
+  }
+  B(0,h,z,n*1.9,.61,3,wall)
+ }
+ function clock(y,z){
+  B(0,y,z,2.5,2.5,.16,stone);B(0,y+1.19,z+.1,.76,.1,.14,glass);B(0,y+1.19,z+.1,.11,1,.14,glass)
+ }
+ const h=7+seed%4
+ switch(style){
+  case 'pier':case 'peak':
+   for(let j=0;j<19;j++)B(0,.04,-4-j*.45,3,.14,.42,wood)
+   for(let s of [-1,1]){
+    const a=s*5
+    B(a,.08,-10,5,.74,2,trim);R(a,.8,-10,.09,6,.09,wood)
+    quad([a,6.8,-10],[a-2.3,1,-10],[a+2.3,1,-10],[a,6.8,-10],stone)
+    if(style==='peak')peak(a*2,-20,h*2,9)
+    else{lot(a,-3,3,4,3,wall);R(a,4,-3,2.62,2,.12,roof)}
+   }break
+  case 'pyramid':
+   for(let i=0;i<16;i++)B(0,i*.67,-14,19-i*1.1,.69,19-i*1.1,wall,true)
+   if(w.code!=='EG')lot(0,-14,3,12,3,trim)
+   else for(let s of [-1,1])for(let j=0;j<12;j++)B(16*s,j*.6,-17,13-j,.61,13-j,stone)
+   break
+  case 'tier':
+   for(let j=0;j<3;j++){
+    let a=14-3*j,y=j*3.3
+    B(0,y,-9,a-2,2.5,5,wall,true)
+    for(let x=-2;x<=2;x++)B(x*(a-2)/5,y,-6.35,.32,2.5,.34,trim)
+    for(let k=0;k<4;k++)B(0,y+2.45+.22*k,-9,a-k,.23,7-.7*k,roof)
+    for(let s of [-1,1])B(s*(a/2-.19),y+2.52,-9,.37,.43,7,gold)
+   }break
+  case 'fort':case 'arch':
+   for(let s of [-1,1]){
+    lot(5*s,-7,5,h,4,wall)
+    for(let j=-2;j<=2;j++)B(5*s+j,h,-5,.57,.71,.65,trim)
+    if(style==='fort')R(s*7,0,-5,1.86,h+2,1.63,roof)
+    else for(let j=0;j<9;j++)B(s*(2.5-j*.14),4+j*.32,-7,.2+.28*j,.34,4,trim)
+   }
+   B(0,6.8,-7,6,1.6,4,roof);break
+  case 'round':
+   for(let j=-2;j<=2;j++){
+    const x=j*5,z=-10+j*j*1.7
+    R(x,0,z,2.47,3,2.4,wall);R(x,3,z,3.1,2.45,.1,roof);B(x,0,z+2.38,1.15,2,.15,trim)
+   }break
+  case 'dome':case 'pillars':
+   lot(0,-12,15,6,6,wall);columns(-7,6,8)
+   if(style==='dome'){dome(0,6,-12,4.7);for(let s of [-1,1])R(s*9,0,-9,1,13,.32,stone)}
+   else for(let j=0;j<9;j++)B(0,6.6+j*.32,-8,16-j*1.7,.33,6,stone)
+   break
+  case 'mill':
+   R(0,0,-7,3,9,1.7,wall);R(0,9,-7,2.34,2,.07,roof)
+   for(let i=0;i<4;i++){
+    const a=i*pi/2+.41,u=cos(a),v=sin(a)
+    quad([0,7,-4],[u*6,7+v*6,-4],[u*6-v,7+v*6+u,-4],[-v,7+u,-4],wood)
+   }break
+  case 'arena':case 'arcade':
+   for(let j=0;j<(style==='arena'?3:1);j++){
+    for(let i=-4;i<=4;i++){
+     let z=-8+i*i*.18
+     B(i*2.5,j*4,z,.75,4,1,wall,true);B(i*2.5,j*4+3.1,z,2.6,.9,2.6,stone)
+    }
+   }break
+  default:
+   lot(0,-8,4,h+2,4,wall);B(0,h+2,-8,5,.45,5,stone)
+   R(0,h+2.45,-8,3,style==='spire'?7:4,.02,roof)
+   if(style==='clock')clock(h-1,-5.9)
+   else B(0,h-1,-5.94,1.5,2,.16,glass)
+   for(let s of [-1,1])lot(s*6,-9,7,5,5,wall)
+ }
+ for(let s of [-1,1])for(let j=0;j<14;j++){
+  const z=j*8-2,x=s*(10+rand()*3)
+  if(j>=11||j===7){if(coast)palm(x,z);else peak(x,z,3+rand()*3,3);continue}
+  const height=group==='island'||style==='round'?2.6:3+Math.floor(rand()*(year>=1950?4:2))*2.6
+  lot(x,z,6,height,5,j%3?wall:stone)
+  if(group==='sand'||group==='steppe')B(x,height,z,6.3,.41,5.4,trim)
+  else for(let n=0;n<4;n++)B(x,height+n*.31,z,7-n*1.5,.33,5.8,roof)
+  B(x-s*3,0,z,.23,2,1.12,wood)
+  for(let y=1;y<height-1;y+=2.6)for(let a of [-1,1]){
+   B(x-s*3,y,z+a*1.6,.25,1.2,.97,glass);B(x-s*3.12,y,z+a*1.6,.19,.09,1.15,trim)
+  }
+  if(coast)palm(x-s*4.6,z+2)
+  else if(j%2)peak(x+s*11,z,7+rand()*12,7)
+ }
+ const stories=[title,'Earlier milestone · '+lines[0],areas[2]+' · '+country+' · '+year,areas[3]+' · '+title,areas[4]+' · '+country]
+ for(let i=0;i<5;i++)people.push([i%2?-1.72:1.72,[12,27,52,72,92][i],areas[i],stories[i]])
+}
+
 function buildArchive(walk){
+ if(route)return buildWorld(route)
  const B=box,R=ring,[country,id,city,year,title,areas,colors,voices]=walk
  const [soil,sky,horizon,wall,trim,slate]=colors
  const india=id==='republic',usa=id==='rights',jp=id==='postwar',fr=id==='fifth',sa=id==='democracy'
@@ -1009,7 +1147,7 @@ function furnish(era){
     }break
    case 'Central square':
     for(let j=0;j<3;j++)R(u,j*.33,v,1.1-j*.24,.34,.98-j*.24,year<1200?'b68c60':P)
-    if(year>=1950)flag(u,v)
+    if(year>=1950&&!route)flag(u,v)
     else{R(u,1,v,.28,2.5,.21,trim);R(u,3.5,v,.55,.35,.33,brass)}
     break
    case 'Civic quarter':
@@ -1032,7 +1170,7 @@ function furnish(era){
   }
  }
 }
-function addPeople(era=0){dressFor(era);expand(era);furnish(era);people.forEach(([x,z],i)=>{person(x,z,0,i+era*2);walls.push([x-.56,x+.56,z-.56,z+.56])})
+function addPeople(era=0){dressFor(era);expand(era);if(!route?.remote)furnish(era);people.forEach(([x,z],i)=>{person(x,z,0,i+era*2);walls.push([x-.56,x+.56,z-.56,z+.56])})
 }
 addPeople()
 let world=data,ctx=hardware?null:canvas.getContext('2d')
@@ -1070,7 +1208,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Fl
 function render(buf,n){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let a of ['p','c']){let loc=gl.getAttribLocation(program,a);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,a==='p'?0:12)}gl.drawArrays(gl.TRIANGLES,0,n)}
 let x=0,z=archiveScene?14:49,yaw=0,pitch=archiveScene?.09:-.08,first=false,keys={},last=0,drag=null,phase=0,timeout
 function free(a,b){return (b<16?Math.abs(a)<(place==="pink"?15:8.5)&&b> -20.5:Math.abs(a)<(b<19?8:33)&&b<105)&&!(b>=16&&a>29&&[11,12,23,33,37,45,46,53,54].includes(idx))&&!walls.some(([l,r,u,v])=>a>l&&a<r&&b>u&&b<v)}
-function talkNow(){let p=people.find(([a,b])=>Math.hypot(a-x,b-z)<3.5);note.textContent=record?record[3]+' · '+record[4]:p?p[2]+' · Fictional dialogue — '+p[3]:'Walk closer to someone beside a stall.';clearTimeout(timeout);timeout=setTimeout(()=>note.textContent='',7500)}
+function talkNow(){let p=people.find(([a,b])=>Math.hypot(a-x,b-z)<3.5);note.textContent=route?(p?p[2]+' · '+p[3]:route.lines.join(' · ')):record?record[3]+' · '+record[4]:p?p[2]+' · Fictional dialogue — '+p[3]:'Walk closer to someone beside a stall.';clearTimeout(timeout);timeout=setTimeout(()=>note.textContent='',7500)}
 document.querySelector('#talk').onclick=talkNow
 document.querySelector('#view').onclick=function(){preview(false);first=!first;this.textContent=first?'Third person':'First person'}
 document.querySelector('#home').onclick=()=>{preview(false);x=0;z=14;yaw=0;pitch=archiveScene?.09:place==="chola"?.22:-.1;note.textContent=''}
@@ -1142,19 +1280,20 @@ travel.onchange=()=>{
 }
 if(archiveScene){
  const pos=archiveWalks.indexOf(archiveScene)
- const next=archiveWalks[(pos+1)%archiveWalks.length]
+ const next=route?worldList[(worldList.indexOf(route)+1)%worldList.length]:archiveWalks[(pos+1)%archiveWalks.length]
  const link=document.createElement('a')
  link.href='delhi.html?scene='+next[1]
  link.textContent='Next · '+next[2]+' →'
  link.style.cssText='position:fixed;bottom:14%;right:3%;font-size:14px;background:#10192de6;padding:8px'
  document.body.append(link)
- note.textContent='Press E or Talk to meet a resident. Use the district menu to explore.'
+ if(route){document.querySelector('#talk').textContent='History';document.querySelector('footer span').textContent='WASD · Drag to look · E for history'}
+ note.textContent=route?route[3]+' · '+route[4]+' · Imagined landscape and streets': 'Press E or Talk to meet a resident. Use the district menu to explore.'
  timeout=setTimeout(()=>note.textContent='',6500)
 }
 let zone=-1
 const mini=document.createElement('canvas')
 mini.id='mini';mini.width=166;mini.height=260
-mini.title=archiveScene?'Blue dots mark residents · Gold shows your position':'District map · Gold shows your position'
+mini.title=route?.remote?'Gold shows your position':archiveScene?'Blue dots mark residents · Gold shows your position':'District map · Gold shows your position'
 document.body.append(mini)
 let mapKey=''
 function locate(){

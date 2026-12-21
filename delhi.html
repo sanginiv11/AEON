@@ -11,7 +11,10 @@ small{font:13px Arial;display:block;margin-top:6px}strong{font-size:clamp(19px,3
 #mini{position:fixed;left:3%;top:22%;width:104px;height:163px;border:1px solid #dfb782;pointer-events:none}
 #travel{position:fixed;top:calc(22% + 168px);left:3%;max-width:155px;padding:8px;background:#1f1a1be6;color:#ffe7bd;border:1px solid #dfb782;font:14px Georgia}
 @media(max-width:680px),(max-height:600px){#mini{width:62px;height:97px;top:34%}#travel{top:calc(34% + 100px);width:108px;padding:4px}}
+#wardrobe{position:fixed;right:2%;top:23%;display:grid;gap:5px}
+#wardrobe>*{background:#17131be6;color:#ffebc9;border:1px solid #c9a975;font:14px Georgia;padding:8px;cursor:pointer}
+@media(max-width:680px),(max-height:600px){#wardrobe{top:34%}#wardrobe>*{font-size:12px;padding:5px}}
 </style>
 <canvas></canvas><header><div><strong>Delhi · 1650</strong><small>Shahjahanabad · Artistic reconstruction</small></div><a href="./">Return to AEON</a></header>
-<aside></aside><footer><span>WASD to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; E to talk</span><div id=pad></div><button id=talk>Talk</button><button id=view>First person</button><button id=home>Reset</button></footer>
-<script src="archive-walks.js"></script><script src="india.js"></script><script src="city.js?v=walks5"></script>
+<div id="wardrobe"><select id="avatar" aria-label="Traveller"><option value="0">Woman</option><option value="1">Man</option></select><button id="pose">View outfit</button></div><aside></aside><footer><span>WASD to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; E to talk</span><div id=pad></div><button id=talk>Talk</button><button id=view>First person</button><button id=home>Reset</button></footer>
+<script src="archive-walks.js"></script><script src="india.js"></script><script src="city.js?v=wardrobe1"></script>

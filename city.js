@@ -388,44 +388,185 @@ for(let k=-30;k<=30;k++){let h=4.6+2.8*Math.sqrt(1-Math.abs(k/30)**1.5);box(k*.0
 }
 box(sign*14,0,0,1,6,50,red,true)}
 }
-function person(x,z,c,step=0,id=-1){
- const start=data.length,hero=id<0,i=hero?0:id
- const skin=['b77351','88482e','d59a68','a15a38','78422d','be8158'][i%6]
- const hair=['261b19','17151c','64504a','33211a','c0aea1'][i%5]
- const cloth=['e7ab59','8dcfd0','e5997e','f5e1b3','af92c2'][i%5]
- const w=.205+.015*(i%3)
- for(const side of [-1,1]){
-  box(x+side*.14,0,z+side*step,.18,.55,.22,dark)
-  box(x+side*.32,.78,z-side*step,.15,.54,.18,c)
-  box(x+side*.32,.64,z-side*step,.125,.16,.15,skin)
+// Costume references are broad artistic interpretations. Keep anatomy and
+// complexion independent of place. Work in local space with +Z facing forward.
+let wardrobe,lookSeed=0,traveller=0,posing=false
+const costumes=[
+ 'indus','drape','drape','drape','assam','mountain','silk','mountain','court','assam',
+ 'silk','coast','coast','silk','court','court','court','court','maratha','mountain',
+ 'desert','maratha','bengal','silk','punjab','drape','woven','woven','court','north',
+ 'maratha','woven','bengal','coast','woven','punjab','silk','khadi','mountain','khadi',
+ 'north','mountain','woven','north','punjab','coast','coast','woven','mountain','woven',
+ 'urban','urban','urban','urban','urban'
+]
+function dressFor(era){
+ const delhi=place==='delhi'
+ lookSeed=archiveScene?archiveWalks.indexOf(archiveScene)+9:delhi?era+4:Math.max(0,idx)
+ wardrobe=archiveScene?({republic:'north',rights:'georgian',postwar:'showa',fifth:'paris',democracy:'cape'})[kind]:
+  delhi?['court','north','khadi','urban'][era]:costumes[idx]||({stone:'indus',stupa:'drape',wood:'maratha',temple:'silk',tram:'bengal',pink:'desert',pool:'punjab',tawang:'mountain',coast:'coast',salt:'khadi'})[kind]||'north'
+}
+function person(x,z,step=0,id=-1){
+ const firstVertex=data.length,hero=id<0,n=hero?traveller:id
+ const woman=n%2===0,i=(hero?6:n)+lookSeed*5
+ const skin=['bc784e','80442e','e4a674','a96041','6c392c','cf895c','efba91'][(n*3+(hero?2:lookSeed))%7]
+ const hair=['281b21','17121a','3e2722','21171b','594138','241b24','797173'][hero?1:n%7]
+ const ink='241322',cream='fff1cd',metal='ffc85c',boot='472932'
+ const mode=wardrobe
+ const japanese=mode==='showa'&&n%3===0,geo=mode==='georgian'
+ const city=['paris','cape','urban'].includes(mode)||mode==='showa'&&!japanese
+ const cape=mode==='cape'&&woman&&n%4===0
+ const robe=['court','desert','mountain','punjab'].includes(mode)
+ const wrapped=['assam','woven','indus','drape'].includes(mode)
+ const sari=woman&&!city&&!japanese&&!geo&&!robe&&!wrapped
+ const palette={
+  indus:['b24f34','edd39d','227573'],khadi:['f1e1be','cdceb1','446580'],bengal:['f8e7bb','9c2439','b37d37'],
+  coast:['fff2c9','d9a141','226861'],silk:['b61f4c','128578','642860'],maratha:['5c3690','16765c','c94736'],
+  desert:['dc3645','ef8b23','117b94'],court:['84204c','156461','313c81'],punjab:['208a84','c63865','e69c26'],
+  mountain:['772036','2c4265','af5940'],woven:['313164','bf3745','f3c07b'],assam:['f5d898','ba3342','46776b'],
+  drape:['cd6b31','ead0a3','883552'],north:['158780','9b2856','40578f'],urban:['264677','128686','c04558'],
+  georgian:['42748a','602840','42503d'],paris:['b72347','283452','2c8e8e'],showa:['773964','303852','526355'],
+  cape:['148183','884738','394078']
+ }[mode]
+ const textile=hero?0:(n+1)%3
+ const fabric=palette[textile],accent=palette[(textile+1)%3],edge=city||geo?cream:metal
+ const legs=!woman&&!japanese||woman&&(mode==='punjab'||mode==='urban'||mode==='cape'&&!cape||mode==='showa'&&!japanese&&n===2)
+ const coat=geo||robe||japanese||!woman&&!city&&!wrapped
+ const bottom=geo?'292841':city?'27304a':mode==='mountain'?'63253e':cream
+ // Elliptical sections and faceted curved surfaces.
+ function band(u,y,v,a,b,h,d,e,color,count=12){
+  for(let j=0;j<count;j++){
+   let q=j*2*pi/count,t=(j+1)*2*pi/count
+   quad([u+a*cos(q),y,v+b*sin(q)],[u+a*cos(t),y,v+b*sin(t)],
+    [u+d*cos(t),y+h,v+e*sin(t)],[u+d*cos(q),y+h,v+e*sin(q)],color,.9+.19*cos(q-.96))
+  }
  }
- ring(x,.32,z,.36+.035*(i%3),1.06,.28,c)
- ring(x,.95,z,.35,.085,.34,cloth)
- box(x-.18,1.02,z+.22,.096,.36,.14,cloth)
- ring(x,1.34,z,.13,.14,.13,skin)
- ring(x,1.42,z,w*.69,.12,w,skin)
- ring(x,1.54,z,w,.25,w,skin)
- ring(x,1.77,z,w+.015,.115,.16,hair)
- box(x,1.54,z-.148,.33,.28,.14,hair)
- for(const side of [-1,1]){
-  box(x+side*w,1.55,z,.074,.115,.075,skin)
-  box(x+side*.087,1.61,z+w-.026,.084,.043,.032,'fff2dc')
-  box(x+side*.084,1.612,z+w,.036,.041,.018,'20171b')
-  box(x+side*.09,1.68,z+w-.02,.108,.018+.006*(i%3),.022,hair)
+ function oval(u,y,v,w,h,d,color){
+  band(u,y-h,v,.001,.001,h*.55,w*.86,d*.86,color,8)
+  band(u,y-.45*h,v,w*.86,d*.86,h*.9,w*.86,d*.86,color,8)
+  band(u,y+.45*h,v,w*.86,d*.86,h*.55,.001,.001,color,8)
  }
- box(x,1.555,z+w-.01,.048,.09,.068,skin)
- box(x,1.505,z+w-.035,.104,.022,.036,'692f29')
- if(i%5===1||i%5===4)ring(x,1.35,z,.09,.14,w+.007,hair)
- if(i%5===1)box(x,1.537,z+w,.17,.026,.04,hair)
- if(i%5===2)ring(x,1.8,z-.17,.113,.17,.09,hair)
- if(i%5===3)box(x,1.14,z-.18,.27,.61,.21,hair)
- if(i%5===0){ring(x,1.76,z,.27,.13,.22,cloth);ring(x,1.89,z,.22,.062,.06,cloth)}
- // Residents face the street. The player faces the direction of view.
- const angle=hero?pi-yaw:Math.atan2(-x,archiveScene&&z>16?-3:3),a=cos(angle),b=sin(angle)
- for(let k=start;k<data.length;k+=6){
-  const dx=data[k]-x,dz=data[k+2]-z
-  data[k]=x+dx*a+dz*b;data[k+2]=z+dz*a-dx*b
-  data[k+1]*=hero?1:.92+.032*(i%6)
+ function strip(u,y,v,r,t,l,w,color){
+  const len=Math.hypot(r-u,t-y)||1,dx=(t-y)*w/len,dy=(u-r)*w/len
+  quad([u-dx,y-dy,v],[u+dx,y+dy,v],[r+dx,t+dy,l],[r-dx,t-dy,l],color,1.04)
+ }
+ const waist=woman?.192:.229,shoulder=woman?.245:.275
+ for(const s of [-1,1]){
+  const p=s*.116,foot=s*step
+  box(p,0,foot+.035,.157,.097,.259,boot)
+  band(p,.08,foot,.067,.076,.46,.094,.104,geo?cream:bottom,8)
+  band(p,.53,foot,.095,.1,.39,.115,.119,bottom,8)
+ }
+ const hem=legs?(coat?.57:.85):mode==='paris'?.36:.115
+ const flare=legs?.27:geo?.483:mode==='paris'||mode==='desert'?.41:japanese?.245:.313
+ const skirt=japanese||sari||!legs||coat?fabric:bottom
+ band(0,hem,0,flare,flare*.78,.954-hem,waist,.148,skirt,16)
+ if(!legs||coat){
+  band(0,hem+.012,0,flare+.003,flare*.78+.004,.028,flare-.002,flare*.78,edge,16)
+  if(!city)band(0,hem+.057,0,flare-.004,flare*.78-.002,.012,flare-.006,flare*.78-.003,accent,16)
+ }
+ if(geo&&woman)quad([-.29,.16,.34],[.29,.16,.34],[.12,.95,.156],[-.12,.95,.156],cream)
+ if(sari||wrapped||cape||mode==='mountain'){
+  for(let k=-2;k<=2;k++)strip(k*.049,hem+.09,flare*.78-.001,k*.023,.961,.154,.009,k%2?accent:edge)
+ }
+ const shirt=sari||wrapped?accent:fabric
+ if(!woman&&!city&&!geo&&!japanese&&!robe){
+  // Folded waist cloth with a contrasting woven edge.
+  for(const side of [-1,1])strip(side*.142,.947,.152,side*.055,.59,.217,.043,cream)
+  strip(-.104,.946,.174,.057,.598,.22,.013,accent)
+ }
+ band(0,.94,0,waist,.152,.305,shoulder,.168,shirt)
+ band(0,1.245,0,shoulder,.168,.099,.11,.104,shirt)
+ band(0,1.28,0,.092,.09,.174,.09,.086,skin)
+ band(0,.926,0,waist+.016,.165,japanese?.14:.05,waist+.024,.171,japanese?accent:edge)
+ if(japanese)box(0,1,-.201,.32,.193,.14,accent)
+ if(sari||wrapped||japanese||robe||cape){
+  for(const s of [-1,1]){
+   strip(-.17,1.31,s*.145,.155,.95,s*.183,.074,japanese?cream:sari?fabric:accent)
+   strip(-.124,1.338,s*.148,.201,.975,s*.186,.013,edge)
+  }
+  if(sari||robe){box(-.171,.52,-.193,.157,.79,.048,sari?fabric:accent);box(-.17,.547,-.221,.16,.024,.01,edge)}
+ }else{
+  quad([-.106,1.34,.125],[.106,1.34,.125],[0,1.111,.184],[0,1.111,.184],cream)
+  if(!woman)strip(0,1.295,.169,0,1.096,.192,.025,geo?cream:accent)
+  for(let k=0;k<3;k++)box(0,1.01+k*.042,.17,.018,.018,.018,edge)
+ }
+ for(const s of [-1,1]){
+  const u=s*(shoulder+.042),v=-s*step*.62
+  const sleeve=sari||wrapped||city&&woman?.23:.466
+  oval(u,1.225,0,.111,.112,.118,shirt)
+  band(u,1.24-sleeve,v*.48,.085,.085,sleeve,.098,.101,shirt,8)
+  band(u,1.225-sleeve,v*.48,.09,.092,.031,.091,.09,edge,8)
+  if(sleeve<.3)band(u,.755,v*.57,.054,.059,.26,.073,.071,skin,8)
+  oval(u,.701,v,.069,.11,.064,skin)
+  band(u,.761,v*.8,.068,.068,.025,.069,.072,edge,8)
+ }
+ // Jaw, cheekbones, hairline, eyelids, pupils and highlights.
+ const w=.194+(i%4)*.009,h=1.595+(i%3)*.009
+ band(0,h-.215,.021,.073,.088,.092,w*.91,.159,skin,16)
+ band(0,h-.123,.009,w*.91,.169,.12,w,.191,skin,16)
+ band(0,h-.003,.009,w,.191,.17,w*.94,.169,skin,16)
+ band(0,h+.167,0,w,.18,.082,.1,.102,skin)
+ const gap=.077+(n%3)*.006
+ for(const s of [-1,1]){
+  oval(s*w,h-.044,0,.04,.066,.051,skin)
+  if(woman){oval(s*w,h-.121,.025,.028,.047,.03,edge)}
+  const u=gap*s
+  oval(u,h,.19,.054,.03,.014,'fff5e5')
+  oval(u,h,.203,.026,.028,.009,i%3?'492732':'39463e')
+  box(u-.006,h+.003,.213,.012,.011,.006,'fffdf7')
+  strip(u-s*.046,h+.02,.211,u+s*.053,h+.028,.203,woman?.008:.006,ink)
+  strip(u-s*.041,h+.062,.198,u+s*.021,h+.078,.186,woman?.009:.014,hair)
+  strip(u+s*.021,h+.078,.186,u+s*.056,h+.063,.159,.008,hair)
+  strip(0,h-.132,.181,s*.046,h-.121,.175,.009,woman?'9e3643':'7b3934')
+ }
+ oval(0,h-.061,.2,.026,.045,.03,skin)
+ band(0,h+.121,0,w+.014,.196,.084,w,.193,hair)
+ band(0,h+.205,0,w,.193,.061,.001,.001,hair)
+ oval(0,h+.047,-.11,w*1.14,.228,.173,hair)
+ for(const s of [-1,1])oval(s*w*.89,h+.087,.051,.068,.107,.108,hair)
+ if(woman){
+  if(!city&&!geo&&!japanese){
+   for(const s of [-1,1])strip(s*.119,1.319,.14,0,1.197,.19,.009,metal)
+   oval(0,1.187,.194,.037,.043,.02,metal)
+   oval(0,1.187,.214,.019,.025,.009,'237a76')
+  }
+  if(sari||mode==='desert'||mode==='north')oval(0,h+.082,.196,.015,.018,.012,'bb2837')
+  if(geo){
+   band(0,h+.165,0,.27,.24,.115,.158,.14,cream)
+   band(0,h+.28,0,.16,.14,.047,.001,.001,cream)
+  }else if(mode==='paris'&&(hero||n%4===0)){
+   oval(0,h-.029,-.139,.308,.245,.196,hair)
+   oval(-.053,h+.245,0,.3,.102,.26,fabric)
+  }else if(cape){
+   band(0,h+.127,0,.245,.224,.169,.193,.165,accent)
+   oval(.15,h+.262,.1,.131,.129,.124,fabric)
+  }else if((sari||robe||wrapped)&&(hero||n%4===2)){
+   for(let j=0;j<8;j++)oval(j%2?.023:-.023,h-.058-j*.081,-.241,.094-j*.005,.092,.078,hair)
+   box(0,h-.573,-.249,.114,.036,.123,accent)
+  }else{
+   oval(0,h+.097,-.249,.163,.155,.13,hair)
+   for(let j=-2;j<=2;j++)oval(j*.05,h+.025+j*j*.012,-.33,.033,.034,.036,japanese?'f2979e':cream)
+  }
+ }else{
+  if(n%4===1&&!city&&!geo)for(const s of [-1,1])strip(0,h-.092,.195,s*.08,h-.109,.17,.015,hair)
+  if(geo){
+   band(0,h+.147,0,.32,.285,.036,.324,.29,ink,8)
+   band(0,h+.18,0,.215,.18,.14,.18,.16,ink)
+   band(0,h+.32,0,.18,.16,.02,0,0,ink)
+  }else if(robe||mode==='maratha'||mode==='khadi'||mode==='north'){
+   const hat=mode==='khadi'||mode==='north'?cream:accent
+   for(let k=0;k<3;k++)band(0,h+.126+k*.052,0,.244-k*.014,.219-k*.015,.057,.237-k*.014,.21-k*.015,hat)
+   band(0,h+.289,0,.2,.18,.048,0,0,hat)
+  }else if(city&&n%4===3){
+   oval(0,h+.196,.033,.268,.099,.257,accent)
+   box(0,h+.143,.198,.32,.02,.158,accent)
+  }
+ }
+ const angle=hero?(posing?0:pi)-yaw:Math.atan2(-x,archiveScene&&z>16?-3:3)
+ const a=cos(angle),b=sin(angle),height=hero?1:.931+.028*(i%6)
+ for(let k=firstVertex;k<data.length;k+=6){
+  let dx=data[k],dz=data[k+2]
+  data[k]=x+dx*a+dz*b;data[k+2]=z+dz*a-dx*b;data[k+1]*=height
  }
 }
 const people=[[-2.5,11,'Cloth merchant','Feel the weave of this cotton. The dyer kept one strip pale by tying it tightly before dipping it in indigo.'],[2.5,5,'Spice seller','Rub a cardamom pod between your fingers. The fragrance tells you more than its colour.'],[-5,0,'Potter','The clay stays cool as water seeps through tiny pores and evaporates.'],[2.5,-7,'Scribe','I cut a reed pen at an angle so a single stroke can change from thick to thin.'],[-2.5,-15,'Builder','Look up at the dome. We use temporary wooden supports while an arch takes shape.']]
@@ -658,16 +799,16 @@ function expand(era=0){
  for(let s of [-1,1])B(s*4,0,103,2,7,3,stone?sandstone():red,true)
  B(0,6,103,10,1.6,3,white)
  function sandstone(){return 'af8967'}
- for(let [i,[a,b]] of [[-3,30],[3,44],[-3,60],[3,76],[-3,92],[15,23],[-16,89]].entries())person(a,b,[teal,gold,red,wood][i%4],0,i+2+era*3)
+ for(let [i,[a,b]] of [[-3,30],[3,44],[-3,60],[3,76],[-3,92],[15,23],[-16,89]].entries())person(a,b,0,i+5+era*2)
 }
 
-function addPeople(era=0){expand(era);people.forEach(([x,z],i)=>{person(x,z,[teal,red,'8870aa',gold,'577855'][i%5],0,i+era*2);walls.push([x-.56,x+.56,z-.56,z+.56])})
+function addPeople(era=0){dressFor(era);expand(era);people.forEach(([x,z],i)=>{person(x,z,0,i+era*2);walls.push([x-.56,x+.56,z-.56,z+.56])})
 }
 addPeople()
 let world=data,ctx=hardware?null:canvas.getContext('2d')
 let previous=''
 function cpu(dist,s,c,moving,dt){
-let id=[x,z,pitch,yaw,dist,innerWidth,innerHeight].join()
+let id=[traveller,posing,x,z,pitch,yaw,dist,innerWidth,innerHeight].join()
 if(id===previous&&!moving)return
 previous=id
 let w=canvas.width=Math.min(850,innerWidth),h=canvas.height=Math.round(w*innerHeight/innerWidth),im=ctx.createImageData(w,h),colors=new Uint32Array(im.data.buffer),depth=new Float32Array(w*h),cp=cos(pitch),sp=sin(pitch)
@@ -692,7 +833,7 @@ let u=((f-l)*(x-k)+(k-e)*(y-l))/det,v=((l-b)*(x-k)+(a-k)*(y-l))/det
 if(u<0||v<0||u+v>1)continue
 let z=u*d+v*g+(1-u-v)*m,idx=y*w+x;if(z>depth[idx]){depth[idx]=z;colors[idx]=color}
 }}}}
-paintMesh(world);if(dist>1){data=[];phase+=dt*10;person(x,z,'36355c',moving?.17*sin(phase):0);paintMesh(data)}
+paintMesh(world);if(dist>1){data=[];phase+=dt*10;person(x,z,moving?.17*sin(phase):0);paintMesh(data)}
 ctx.putImageData(im,0,0)}
 let staticBuffer=gl.createBuffer(),dynamic=gl.createBuffer(),count=data.length/6
 gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)
@@ -701,8 +842,8 @@ let x=0,z=archiveScene?14:49,yaw=0,pitch=archiveScene?.09:-.08,first=false,keys=
 function free(a,b){return (b<16?Math.abs(a)<(place==="pink"?15:8.5)&&b> -20.5:Math.abs(a)<(b<19?8:33)&&b<105)&&!(b>=16&&a>29&&[11,12,23,33,37,45,46,53,54].includes(idx))&&!walls.some(([l,r,u,v])=>a>l&&a<r&&b>u&&b<v)}
 function talkNow(){let p=people.find(([a,b])=>Math.hypot(a-x,b-z)<3.5);note.textContent=record?record[3]+' · '+record[4]:p?p[2]+' · Fictional dialogue — '+p[3]:'Walk closer to someone beside a stall.';clearTimeout(timeout);timeout=setTimeout(()=>note.textContent='',7500)}
 document.querySelector('#talk').onclick=talkNow
-document.querySelector('#view').onclick=function(){first=!first;this.textContent=first?'Third person':'First person'}
-document.querySelector('#home').onclick=()=>{x=0;z=14;yaw=0;pitch=archiveScene?.09:place==="chola"?.22:-.1;note.textContent=''}
+document.querySelector('#view').onclick=function(){preview(false);first=!first;this.textContent=first?'Third person':'First person'}
+document.querySelector('#home').onclick=()=>{preview(false);x=0;z=14;yaw=0;pitch=archiveScene?.09:place==="chola"?.22:-.1;note.textContent=''}
 onkeydown=e=>{keys[e.key.toLowerCase()]=1;if(e.key.toLowerCase()==='e')talkNow()}
 onkeyup=e=>keys[e.key.toLowerCase()]=0
 onblur=()=>keys={}
@@ -742,11 +883,26 @@ if(place==='delhi'){
   }
 }
 
+const avatar=document.querySelector('#avatar'),pose=document.querySelector('#pose')
+let savedPitch
+function preview(on){
+ if(on&&!posing)savedPitch=pitch
+ if(!on&&posing)pitch=savedPitch
+ posing=on
+ if(on){
+  first=false;pitch=-.405
+  document.querySelector('#view').textContent='First person'
+ }
+ pose.textContent=on?'Resume walk':'View outfit'
+}
+avatar.onchange=()=>{traveller=+avatar.value;preview(true);avatar.blur()}
+avatar.onkeydown=e=>e.stopPropagation()
+pose.onclick=()=>{preview(!posing);pose.blur()}
 const travel=document.createElement('select')
 travel.id='travel';travel.setAttribute('aria-label','Travel to district')
 travel.innerHTML=districts.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')
 document.body.append(travel)
-travel.onchange=()=>{x=0;z=[14,25,50,70,90][+travel.value];yaw=travel.value==='0'?0:Math.PI;pitch=archiveScene&&travel.value==="0"?.09:-.11;keys={};note.textContent=''}
+travel.onchange=()=>{preview(false);x=0;z=[14,25,50,70,90][+travel.value];yaw=travel.value==='0'?0:Math.PI;pitch=archiveScene&&travel.value==="0"?.09:-.11;keys={};note.textContent=''}
 if(archiveScene){
  const pos=archiveWalks.indexOf(archiveScene)
  const next=archiveWalks[(pos+1)%archiveWalks.length]
@@ -787,6 +943,7 @@ locate()
 let district=z<16?0:z<40?1:z<66?2:z<88?3:4
 if(zone!==district){zone=district;travel.value=String(zone)}
 
+if(posing&&(drag||keys.w||keys.s||keys.a||keys.d||keys.arrowup||keys.arrowdown||keys.arrowleft||keys.arrowright))preview(false)
 let dt=Math.min(.05,(t-last)/1000);last=t
 yaw+=dt*1.8*((keys.arrowright||0)-(keys.arrowleft||0))
 let f=(keys.w||keys.arrowup||0)-(keys.s||keys.arrowdown||0),r=(keys.d||0)-(keys.a||0),s=sin(yaw),c=cos(yaw),v=dt*(keys.shift?10:4.8)/Math.max(1,Math.hypot(f,r))
@@ -796,7 +953,7 @@ if(!hardware){cpu(dist,s,c,f||r,dt);requestAnimationFrame(loop);return}
 if(canvas.width!==innerWidth||canvas.height!==innerHeight){canvas.width=innerWidth;canvas.height=innerHeight;gl.viewport(0,0,innerWidth,innerHeight)}
 gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3f(U('eye'),x-s*dist,1.56+dist*.29,z+c*dist);gl.uniform4f(U('angle'),s,c,sin(pitch),cos(pitch));gl.uniform1f(U('aspect'),innerWidth/innerHeight)
 render(staticBuffer,count)
-if(dist>1){data=[];phase+=dt*10;person(x,z,'36355c',f||r?.17*sin(phase):0);gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);render(dynamic,data.length/6)}
+if(dist>1){data=[];phase+=dt*10;person(x,z,f||r?.17*sin(phase):0);gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);render(dynamic,data.length/6)}
 requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
 

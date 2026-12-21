@@ -53,12 +53,16 @@ const events=`-2500|Gujarat|Dholavira|Harappan city life|Stone walls divided the
 2014|Telangana|Hyderabad|Statehood|Telangana was formed from Andhra Pradesh.
 2020|Dadra and Nagar Haveli and Daman and Diu|Daman|Territorial merger|Two union territories combined into one administrative unit.
 2023|Andhra Pradesh|Sriharikota|Chandrayaan-3|The lunar mission launched from the Satish Dhawan Space Centre before landing near the Moon’s south pole.`.split('\n').map(s=>s.split('|'))
+events.forEach((row,i)=>{if(!row[5])row[5]='visit'+i})
+if(document.forms[0]){
 const [q,region,era,walk]=document.forms[0].elements
 const regions=[...new Set(events.map(e=>e[1]))].sort()
 regions.forEach(n=>region.add(new Option(n,n)))
 function refresh(){
-let rows=events.filter(([y,r,c,t,p,w])=>(!walk.checked||w)&&(!region.value||region.value===r)&&(!era.selectedIndex||era.selectedIndex===(y<600?1:y<1500?2:y<1800?3:y<1947?4:5))&&[y,r,c,t,p].join(' ').toLowerCase().includes(q.value.trim().toLowerCase()))
-document.querySelector('output').textContent=rows.length+' selected entries · '+rows.filter(e=>e[5]).length+' walkable settings'
-document.querySelector('main').innerHTML=rows.map(([y,r,c,t,p,w])=>'<section><time>'+(y<1200?'c. ':'')+Math.abs(y)+(y<0?' BCE':'')+'</time><div><small>'+c+' · '+r+'</small><h2>'+t+'</h2><p>'+p+'</p>'+(w?'<a class=walk href="delhi.html?scene='+w+'&year='+y+'">Walk through '+c+'</a>':'')+'</div></section>').join('')||'No results. Try removing a filter.'
+let rows=events.filter(([y,r,c,t,p,w])=>(!walk.checked||!w.startsWith('visit'))&&(!region.value||region.value===r)&&(!era.selectedIndex||era.selectedIndex===(y<600?1:y<1500?2:y<1800?3:y<1947?4:5))&&[y,r,c,t,p].join(' ').toLowerCase().includes(q.value.trim().toLowerCase()))
+document.querySelector('output').textContent=rows.length+' walkable settings'
+document.querySelector('main').innerHTML=rows.map(([y,r,c,t,p,w])=>'<section><time>'+(y<1200?'c. ':'')+Math.abs(y)+(y<0?' BCE':'')+'</time><div><small>'+c+' · '+r+'</small><h2>'+t+'</h2><p>'+p+'</p>'+(w?'<a class=walk href="delhi.html?scene='+w+'&year='+y+'">Walk through '+c+' · '+(y<0?-y+' BCE':y)+'</a>':'')+'</div></section>').join('')||'No results. Try removing a filter.'
 }
 document.forms[0].oninput=refresh;document.forms[0].onsubmit=e=>e.preventDefault();document.forms[0].onreset=()=>setTimeout(refresh);refresh()
+
+}

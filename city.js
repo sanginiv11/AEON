@@ -36,6 +36,9 @@ temple:key.get('year')==='1010'?['Thanjavur · 1010','Chola period','Sculptor','
 coast:['Kozhikode · 1498','Malabar coast','Trader','The monsoon winds set our sailing calendar. Pepper waits in storehouses for ships bound west.','945339'],
 pink:['Jaipur · 1727','Planned capital','Surveyor','A taut cord helps us mark straight streets. We leave space for the shops along each side.','c88654'],
 wood:['Pune · 1732','Peshwa period','Carpenter','The upper floor rests on timber beams. Inside the house, rooms face a courtyard.','935438']}
+const idx=events.findIndex(e=>e[5]===kind&&e[0]===key.get('year'))
+const record=kind.startsWith('visit')?events[idx]:null
+if(record)settings[kind]=[record[2]+' · '+(record[0]<0?-record[0]+' BCE':record[0]),record[3]]
 const setting=settings[kind]
 if(setting){
 document.title=setting[0]+' | AEON'
@@ -50,7 +53,7 @@ if(setting){
 const B=box,R=ring,W=white,D=dark,T=wood,G=gold
 let seed=23;function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
 const palettes={tawang:['839784','516da7','e4eff9'],pool:['dfbd95','9c608b','ffce86'],tram:['857976','65798c','ecd6ab'],salt:['e9cd97','6893b2','ffcf91'],stone:['d5ac74','759bad','ffe2a5'],stupa:['88a260','90bccf','ffebc3'],coast:['eac48a','3898bb','fff3d1'],wood:['bb8263','837694','ffb776'],pink:['d3976f','6491bd','ffdfac'],chola:['ce9966','d77a52','ffda81'],hampi:['ca9467','6988a7','fbd6ad']}
-let [soil,sky,horizon]=palettes[place]
+let [soil,sky,horizon]=palettes[place]||[['bf986a','7293bf','ffe7c4'],['a9ac68','446891','ffdb96'],['d5b897','bd745e','ffe0a0'],['99a668','597baa','d7efff']][idx%4]
 document.body.style.background='linear-gradient(#'+sky+',#'+horizon+' 54%,#'+soil+')'
 B(0,-.4,0,110,.39,110,soil)
 function block(x,z,w,h,l,c){B(x,0,z,w,h,l,c,true)}
@@ -65,6 +68,89 @@ function post(x,z,h,c){block(x,z,.35,h,.35,c);for(let y of [0,.32,h-.6,h-.25])B(
 function guide(x,z,n,t){residents.push([x,z,n,t])}
 function local(x,z){guide(x,z,setting[2],setting[3])}
 for(let i=0;i<180;i++)B(rnd()*22-11,-.01,rnd()*40-20,.04+rnd()*.22,.018,.07,'996a46')
+if(record){
+ seed=101+idx*23
+ const sand='cf9766',brick='ad5439',ash='889297',leaf='5a8443',milk='f4e9cc'
+ function ridge(snow=false){
+  for(let i=-6;i<=6;i++){let h=8+rnd()*17;hill(i*6,-28,10,h,snow?'768898':'547862');if(snow)R(i*6,h*.7-.2,-28,3,h*.3,0,milk)}
+ }
+ function grove(n=12,side=1,palm=false){
+  for(let i=0;i<n;i++)tree(side*(5+rnd()*7),rnd()*36-18,4+rnd()*4,palm)
+ }
+ function water(side=0){
+  let x=side*23,z=side?0:-25
+  block(x,z,side?36:85,.035,side?85:34,'32869a')
+  for(let i=0;i<130;i++)B(x+rnd()*34-17,.05,z+rnd()*32-16,.4+rnd()*2,.01,.048,'9ed5cc')
+ }
+ function sail(x,z){B(x,.16,z,5,.65,1.7,T);R(x,.7,z,.08,5,.08,T);quad([x,5.7,z],[x-2,1,z],[x+2,1,z],[x,5.7,z],milk)}
+ function hall(x,z,w,h,c,style='flat'){
+ block(x,z,w,h,4,c)
+ for(let y=0;y<h-1.9;y+=2.8)for(let i=1;i<w;i+=1.6){
+ let u=x-w/2+i
+ B(u,y+.5,z+2.04,.85,1.4,.1,D);B(u,y+1.94,z+2.09,1.2,.12,.3,milk)}
+ B(x,h,z,w+.6,.24,4.7,milk)
+ if(style==='roof')roof(x,h+.24,z,w+1,5,1.7,brick)
+ if(style==='cupola')dome(x,h+.24,z,Math.min(2.6,w/3))
+ if(style==='porch'){for(let u=1;u<w;u+=2)post(x-w/2+u,z+3,h,milk);B(x,h,z+2.6,w+.7,.37,2,milk)}
+ }
+ function huts(s,n=4){for(let i=0;i<n;i++){let z=i*7-12;block(s*7,z,3.8,2.3,4,T);roof(s*7,2.3,z,5,5,2,'cc994a')}}
+ function flags(z){for(let s of [-1,1])post(4*s,z,4,T);for(let i=-8;i<8;i++)B(i*.5,2.9+i*i*.01,z,.46,.68,.04,[teal,G,red,W,'5b63ab'][(i+8)%5])}
+ function gate(z,c){for(let s of [-1,1]){block(3*s,z,2,5,2,c);R(3*s,5,z,1.4,1.7,.05,G)}B(0,4,z,8,1.3,2,c)}
+ function assembly(z){for(let i=0;i<5;i++)for(let s of [-1,1]){block(s*3,z+i*2,3,.52,.55,T);B(s*3,.51,z+i*2+.25,3,.5,.09,T)}B(0,0,z-2,5,.7,2,T)}
+ function road(){path(0,0,7,42,'555b64');for(let i=-9;i<=9;i++)B(0,.01,i*2,.1,.01,.95,milk)}
+ function rock(x,z,r){block(x,z,r,.12,r,'836453');R(x,0,z,r*.63,r*.73,r*.45,'947465');R(x,r*.73,z,r*.45,r*.28,0,'ba9277')}
+ function column(x,z,h){post(x,z,h,sand);R(x,h,z,.6,.45,.3,G)}
+ function field(z){for(let i=-7;i<=7;i++)B(i,.01,z,.85,.08,5,i%2?'b6b753':leaf)}
+ function beacon(x,z){block(x,z,2,.35,2,ash);for(let i=0;i<6;i++)R(x,i*1.2,z,1.4-i*.1,1.2,1.3-i*.1,i%2?milk:red);R(x,7.2,z,1,.85,1,G);R(x,8.05,z,1.4,1,0,T)}
+ function banner(z){post(0,z,8,ash);[G,milk,leaf].forEach((c,i)=>B(1.35,7.5-i*.56,z,2.7,.56,.06,c));B(1.35,7.1,z+.05,.3,.3,.05,'203b78')}
+ switch(idx){
+ case 1:ridge();water(1);rock(-2,1,5);grove(9,-1);for(let i=0;i<8;i++)B(-2,1+i*.2,3.65,2.3,.05,.05,T);break
+ case 3:water(-1);sail(-9,1);for(let j=0;j<5;j++)for(let i=0;i<3;i++)column(1+i*3,5-j*4,5);B(4,5.5,-3,10,.4,20,T);gate(-15,T);break
+ case 4:water();sail(-4,-11);field(-3);huts(1,3);grove(10,-1);flags(7);break
+ case 5:ridge(true);for(let s of [-1,1])for(let i=0;i<8;i++)column(s*6,i*3-12,5);hall(0,-13,8,8,ash);roof(0,8,-13,10,7,5,'897358');gate(2,sand);break
+ case 7:ridge(true);flags(6);flags(-3);hall(-4,-9,7,4,milk);hall(4,-12,6,5,brick);for(let i=0;i<4;i++){R(4,.1,i*2,1,1.8,.4,W);R(4,1.9,i*2,.5,1,0,G)}break
+ case 8:for(let i=0;i<5;i++){R(-4,i*3,-6,2-i*.3,3,1.7-i*.3,brick);R(-4,i*3+2.8,-6,2.2-i*.3,.24,2.2-i*.3,W)}gate(-11,brick);for(let i=0;i<7;i++)column(5,i*3-9,4);break
+ case 9:ridge();water(1);field(2);field(-7);huts(-1);sail(8,-4);break
+ case 10:for(let i=0;i<23;i++)rock((i%2?1:-1)*(5+rnd()*6),rnd()*32-16,2+rnd()*4);gate(-5,T);hill(0,-20,9,11,sand);break
+ case 12:water();sail(1,-12);sail(-9,-18);grove(8,1,true);hall(-6,-4,5,4,W,'roof');gate(4,brick);break
+ case 14:field(-12);for(let i=0;i<7;i++)R(i*2-6,0,-5,1.4,2.5,0,i%2?sand:milk);tree(-5,6,7);tree(6,9,5);break
+ case 15:hall(0,-14,15,5,brick,'porch');for(let i=0;i<5;i++){let w=10-i*1.6;for(let s of [-1,1])post(-3+w*s/2,-4,2+i*2,brick);B(-3,2+i*2,-4,w+1,.3,w,brick)}dome(-3,10.3,-4,1);break
+ case 16:for(let s of [-1,1])for(let k of [-1,1])tower(s*4,k*4,10);B(0,6,0,9,2,9,W);gate(-14,sand);break
+ case 18:ridge();for(let s of [-1,1])for(let i=0;i<11;i++)block(s*6,i*3-14,2,2+i%2,3,'785449');gate(-9,T);post(0,-14,10,T);B(1.4,9,-14,2.8,1.4,.1,'ef8027');break
+ case 22:water(-1);for(let i=0;i<5;i++)for(let j=0;j<3;j++)tree(j*4-3,i*5-13,5);break
+ case 23:water(1);sail(10,-8);for(let i=-2;i<=2;i++)hall(-7,i*7,5,5,i%2?milk:'e7bc61','porch');break
+ case 25:huts(-1);field(0);tree(4,4,7);gate(-12,T);break
+ case 26:ridge();grove(12,1);grove(12,-1);for(let s of [-1,1])for(let i=0;i<16;i++)block(s*2,i-9,.16,1.4,.16,T);path(0,-1,4,16,T);break
+ case 27:huts(1);huts(-1);tree(0,-3,8);field(-15);break
+ case 28:road();for(let s of [-1,1])hall(s*6,-6,7,3,brick,'roof');grove(8,1);break
+ case 29:gate(4,brick);hall(0,-14,16,6,sand,'porch');tower(-6,-3,8);break
+ case 30:assembly(-5);hall(0,-12,14,7,W,'porch');grove(6,1,true);break
+ case 31:ridge();hall(0,-10,11,4,red,'roof');flags(1);grove(8,-1);break
+ case 33:for(let s of [-1,1])for(let j=-4;j<=4;j++)hall(s*7,j*4,5,9,'954531');tower(0,-19,10);break
+ case 34:grove(19,-1);grove(18,1);huts(1,2);rock(0,-7,4);break
+ case 35:for(let s of [-1,1]){block(s*8,0,1,5,38,brick);block(0,s*19,17,5,1,brick)}tree(-4,-6,6);path(0,0,4,36,'d3b18c');break
+ case 36:ridge();grove(16,1);water(-1);rock(1,2,3);huts(1,2);break
+ case 38:ridge(true);water(1);grove(12,-1);tree(1,-5,7);break
+ case 39:assembly(0);grove(9,-1,true);grove(9,1,true);hall(0,-17,14,8,milk);break
+ case 40:for(let s of [-1,1])for(let i=0;i<6;i++)R(5*s,0,i*5-13,2.4,3,0,milk);path(0,0,4,39,'b79775');break
+ case 41:ridge(true);for(let j=-2;j<=2;j++)hall(j*5,-11+Math.abs(j)*4,5,5,W,'roof');grove(7,-1);break
+ case 42:hall(0,-12,18,5,milk,'porch');dome(0,5.25,-12,3);for(let s of [-1,1])dome(s*7,5.25,-12,1.6);field(3);break
+ case 43:hall(0,-15,20,6,sand,'cupola');banner(-5);for(let s of [-1,1])for(let i=-3;i<4;i++)column(s*6,i*4,3);break
+ case 44:road();for(let s of [-1,1])for(let j=0;j<4;j++)hall(s*8,j*8-12,7,4+j*2,ash);break
+ case 45:water();grove(9,-1,true);grove(8,1,true);sail(-2,-11);sail(6,-14);break
+ case 46:water(-1);sail(-10,-4);hall(2,-11,9,6,milk,'roof');grove(10,1,true);banner(-6);break
+ case 47:ridge();huts(-1);flags(4);hall(3,-8,8,4,T,'roof');break
+ case 48:ridge(true);road();flags(-4);flags(9);for(let s of [-1,1])hall(s*7,-12,6,7,s===1?brick:milk,'roof');break
+ case 49:ridge();for(let j=-2;j<=2;j++)hall(j*5,-10+j*2,4,4+j,teal,'roof');grove(7,1);break
+ case 50:road();hall(0,-15,16,9,sand,'porch');for(let s of [-1,1]){hall(s*7,2,5,6,W);tree(s*5,9,6)}break
+ case 51:grove(9,-1);hall(2,-10,13,6,brick,'porch');banner(-4);field(3);break
+ case 52:road();for(let i=-3;i<=3;i++){hall(i*5,-17,4,10+rnd()*16,teal);tree(i*4,-10,5)}banner(-3);break
+ case 53:water(1);beacon(-2,-4);block(-7,0,3,4,35,'765449');grove(5,-1,true);break
+ case 54:water();block(0,-4,6,1,5,ash);R(0,1,-4,1,10,1,milk);R(0,11,-4,1,2,0,W);for(let s of [-1,1]){R(s,1,-4,.5,6,.5,milk);R(s,7,-4,.5,1,0,red)}for(let j=0;j<8;j++)B(-3,1+j*1.5,-5,2,1.5,2,j%2?W:red);grove(5,1,true);break
+ }
+ guide(-1.6,11,'History',record[4])
+}
+
 if(place==='tawang'){
  for(let i=-6;i<=6;i++){
   let h=14+rnd()*15
@@ -342,7 +428,7 @@ gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Fl
 function render(buf,n){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let a of ['p','c']){let loc=gl.getAttribLocation(program,a);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,a==='p'?0:12)}gl.drawArrays(gl.TRIANGLES,0,n)}
 let x=0,z=14,yaw=0,pitch=place==="chola"?.22:-.1,first=false,keys={},last=0,drag=null,phase=0,timeout
 function free(a,b){return Math.abs(a)<(place==="pink"?15:8.5)&&Math.abs(b)<20.5&&!walls.some(([l,r,u,v])=>a>l&&a<r&&b>u&&b<v)}
-function talkNow(){let p=people.find(([a,b])=>Math.hypot(a-x,b-z)<3.5);note.textContent=p?p[2]+' · Fictional dialogue — '+p[3]:'Walk closer to someone beside a stall.';clearTimeout(timeout);timeout=setTimeout(()=>note.textContent='',7500)}
+function talkNow(){let p=people.find(([a,b])=>Math.hypot(a-x,b-z)<3.5);note.textContent=record?record[3]+' · '+record[4]:p?p[2]+' · Fictional dialogue — '+p[3]:'Walk closer to someone beside a stall.';clearTimeout(timeout);timeout=setTimeout(()=>note.textContent='',7500)}
 document.querySelector('#talk').onclick=talkNow
 document.querySelector('#view').onclick=function(){first=!first;this.textContent=first?'Third person':'First person'}
 document.querySelector('#home').onclick=()=>{x=0;z=14;yaw=0;pitch=place==="chola"?.22:-.1;note.textContent=''}
@@ -398,3 +484,16 @@ render(staticBuffer,count)
 if(dist>1){data=[];phase+=dt*10;person(x,z,'36355c',f||r?.17*sin(phase):0);gl.bindBuffer(gl.ARRAY_BUFFER,dynamic);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.DYNAMIC_DRAW);render(dynamic,data.length/6)}
 requestAnimationFrame(loop)}
 requestAnimationFrame(loop)
+
+if(idx>=0){
+ const bar=document.createElement('div')
+ bar.style.cssText='position:fixed;bottom:12%;right:3%;display:flex;gap:5px;font-size:14px'
+ for(let i of [idx-1,idx+1])if(events[i]){
+ const a=document.createElement('a')
+ a.href='delhi.html?scene='+events[i][5]+'&year='+events[i][0]
+ a.textContent=i<idx?'Previous':'Next'
+ a.title=events[i][2]+' · '+events[i][0]
+ bar.append(a)}
+ document.body.append(bar)
+ if(record){document.querySelector('#talk').textContent='History';document.querySelector('footer span').textContent='WASD to walk · Drag to look · E for history'}
+}

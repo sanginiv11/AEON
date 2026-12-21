@@ -390,7 +390,117 @@ function person(x,z,c,step=0){for(let s of [-1,1]){box(x+s*.14,0,z+s*step,.18,.5
 ring(x,.32,z,.41,1.06,.28,c);ring(x,.95,z,.35,.09,.34,gold);ring(x,1.36,z,.21,.36,.21,'a76546');ring(x,1.64,z,.27,.16,.25,white);ring(x,1.8,z,.25,.1,.08,white)}
 const people=[[-2.5,11,'Cloth merchant','Feel the weave of this cotton. The dyer kept one strip pale by tying it tightly before dipping it in indigo.'],[2.5,5,'Spice seller','Rub a cardamom pod between your fingers. The fragrance tells you more than its colour.'],[-5,0,'Potter','The clay stays cool as water seeps through tiny pores and evaporates.'],[2.5,-7,'Scribe','I cut a reed pen at an angle so a single stroke can change from thick to thin.'],[-2.5,-15,'Builder','Look up at the dome. We use temporary wooden supports while an arch takes shape.']]
 if(setting)people.splice(0,people.length,...residents)
-function addPeople(){people.forEach(([x,z],i)=>{person(x,z,[teal,red,'8870aa',gold,'577855'][i]);walls.push([x-.56,x+.56,z-.56,z+.56])})
+// Keep a continuous passage from the original landmark into the settlement.
+let lots=[],districts=[],arrival=49
+function expand(era=0){
+ const entry=events[idx]||events.find(e=>e[5]==='delhi')
+ const year=place==='delhi'?[1650,1911,1947,2026][era]:+entry[0]
+ const coastal=[11,12,23,33,37,45,46,53,54].includes(idx)
+ const high=[5,7,18,19,26,31,36,38,41,47,48,49].includes(idx)
+ const rural=[1,4,9,14,22,25,27,34,35,36,37,38].includes(idx)
+ const modern=year>=1950&&!rural,fort=[8,15,16,17,18,20,21,28,29].includes(idx)
+ const stone=year<1200,colonial=year>=1750&&!modern
+ const shade=high?'837960':coastal?'d5b885':rural?'93a362':modern?'b6aa99':'cda87c'
+ let seed=(idx+3)*8783
+ const random=()=>((seed=seed*16807%2147483647)/2147483647)
+ const pick=arr=>arr[Math.floor(random()*arr.length)]
+ // Clip at the southern edge so old boundary walls never seal the new route.
+ const core=[]
+ for(let i=0;i<data.length;i+=18){
+  let poly=[]
+  for(let n=0;n<3;n++){
+   let a=i+6*n,b=i+6*((n+1)%3),za=data[a+2],zb=data[b+2]
+   if(za<=16)poly.push(data.slice(a,a+6))
+   if((za<=16)!=(zb<=16)){
+    let v=data.slice(a,a+6),f=(16-za)/(zb-za)
+    v[0]+=f*(data[b]-v[0]);v[1]+=f*(data[b+1]-v[1]);v[2]=16;poly.push(v)
+   }
+  }
+  for(let j=2;j<poly.length;j++)core.push(...poly[0],...poly[j-1],...poly[j])
+ }
+ data=core;walls=walls.filter(w=>w[2]<16).map(w=>[w[0],w[1],w[2],Math.min(w[3],16)])
+ lots=[]
+ const B=box
+ B(0,-.32,62,175,.31,116,shade)
+ const main=modern?'585968':high?'bfb4a2':stone?'e0c197':'e1ba89'
+ B(0,-.01,61,7,.021,90,main)
+ const offset=idx%3-1,span=coastal?29:38
+ const lanes=[23,43+offset*3,66-offset*2,89]
+ districts=['Landmark',coastal?'Quayside':high?'Hillside':'Workshops',rural?'Village green':'Central square',modern?'Civic quarter':fort?'Palace road':'Residential lanes',coastal?'Boat landing':high?'Mountain pass':'Outer gardens']
+ for(const l of lanes)B(0,-.008,l,span*2,.017,5,main)
+ for(const s of [-1,1])B(s*18,-.01,61,4,.018,88,main)
+ function plant(u,v){
+  B(u,0,v,.35,3.9,.35,wood,true)
+  if(coastal)for(let k=0;k<8;k++){let a=k*.7854;quad([u,4,v],[u+cos(a)-.5*sin(a),4.4,v+sin(a)+.5*cos(a)],[u+3*cos(a),3,v+3*sin(a)],[u+cos(a)+.5*sin(a),4.4,v+sin(a)-.5*cos(a)],k%2?'508556':'326342')}
+  else {ring(u,2,v,1.8,high?4:2,high?0:1.45,high?'285047':'456839');if(!high)ring(u,4,v,1.45,1,0,'6b963d')}
+ }
+ function house(u,v,w,d,s){
+  let h=modern?5+Math.floor(random()*5)*3:high||rural?3:3+Math.floor(random()*3)*2
+  let c=pick(modern?['dcd4c1','99b2bd','c97856','8d908f']:high?['eee0bb','963b32','d3b187']:coastal?['f1dcab','94bfae','db9961']:stone?['c59463','b4855a','deb37e']:['d79659','bf6443','dec398','9b5544'])
+  B(u,0,v,w,h,d,c,true);lots.push([u,v,w,d])
+  B(u,h,v,w+.55,.24,d+.55,modern?'575e69':white)
+  let front=u-s*(w/2+.045)
+  B(front,0,v,.11,2.3,1.45,wood)
+  for(let j=0;j<h-1;j+=2.8)for(let k of [-1,1]){
+   B(front,j+.8,v+k*d*.31,.13,1.25,modern?d*.31:.92,modern?'305167':dark)
+   B(u+k*w*.26,j+.8,v,1.1,1.2,d+.09,dark)
+  }
+  if(high||rural||coastal||place==='wood'){
+   for(let k of [-1,1])quad([u-w*.6,h+.25,v+k*d*.6],[u+w*.6,h+.25,v+k*d*.6],[u+w*.6,h+2.2,v],[u-w*.6,h+2.2,v],k===1?'ac5033':'743a2f')
+  }else if(fort&&random()<.36)dome(u,h+.25,v,1.55)
+  else if(colonial||modern){B(front,h,v,2,.22,d,white);for(let k of [-1,1])B(front-s*.85,0,v+k*d*.38,.23,h,.23,white)}
+  else for(let k=-2;k<=2;k++)B(front,h+.22,v+k*d*.19,.42,.5,.54,c)
+ }
+ for(let s of [-1,1]){
+  for(let j=0;j<4;j++){
+   let lo=lanes[j]+3,hi=(lanes[j+1]||106)-3,mid=(lo+hi)/2
+   for(let row=0;row<2;row++){
+    let u=s*(row?25:10)
+    if((coastal&&s===1&&row)||(!row&&j===1)||(rural&&row&&j%2)){
+     for(let k=-1;k<=1;k++)plant(u+random()*3,mid+k*4)
+     continue
+    }
+    if(row&&high){ring(u,0,mid,5,6+random()*8,.4,'716761');walls.push([u-5,u+5,mid-5,mid+5]);continue}
+    let count=hi-lo>11?2:1
+    for(let k=0;k<count;k++)house(u+s*(random()-.5)*2,lo+(k+.5)*(hi-lo)/count,6+random()*2,(hi-lo)/count-1,s)
+    if(!row&&j===0){
+     for(let k=-1;k<=1;k++){
+      B(s*4.8,0,mid+k*2,.92,.85,1.7,wood,true)
+      B(s*4.8,2.25,mid+k*2,2.4,.15,2,pick([teal,gold,red]))
+      B(s*5.1,0,mid+k*2,.09,2.25,.09,wood)
+     }
+    }
+   }
+  }
+  for(let j=0;j<10;j++){
+   let v=20+j*9
+   if(high)ring(s*48,0,v,13,15+random()*15,0,'73828a')
+   else if(!(coastal&&s>0))house(s*38,v,7,8,s)
+  }
+ }
+ if(coastal){B(52,0,63,44,.035,96,'247e90')
+ for(let j=0;j<4;j++){let v=lanes[j];B(34,.08,v,11,.2,2,wood);B(38,.24,v+3,6,.62,2,wood);ring(38,.7,v+3,.09,6,.09,wood);quad([38,6.7,v+3],[35,1,v+3],[41,1,v+3],[38,6.7,v+3],white)}}
+ const square=(lanes[1]+lanes[2])/2
+ for(let s of [-1,1]){
+  let u=s*7
+  if(s<0){B(u,0,square,5,.45,6,stone?wood:white,true);B(u,.46,square,4.55,.05,5.5,teal);ring(u,.5,square,.5,1.3,.24,white);ring(u,1.8,square,1,.25,.25,gold)}
+  else{for(let a of [-2,2])for(let b of [-2,2])B(u+a,0,square+b,.32,3.6,.32,wood,true)
+  B(u,3.6,square,5,.3,5,white);if(fort)dome(u,3.9,square,2);else ring(u,3.9,square,3.3,2,0,red)}
+  for(let j=0;j<6;j++)plant(s*(5+j*4),99)
+  if(high||rural)for(let j=0;j<4;j++)for(let k=0;k<5;k++)B(31*s,.01,27+j*20+k,6,.08,.75,k%2?'8f9c42':'577737')
+  if(modern&&!rural)for(let j=0;j<7;j++){let u=2.4*s,v=23+j*11;B(u,0,v,1.45,.7,3.5,pick([red,white,teal]),true);B(u,.7,v,1.3,.6,2,'405864')}
+  if(fort)for(let j=0;j<3;j++)tower(31*s,30+j*24,7)
+  if(stone&&!high)for(let j=0;j<8;j++)B(16*s,0,48+j*2,.5,3,.5,'b69164',true)
+ 
+ }
+ for(let i=0;i<6;i++)if(modern)B(0,.015,28+i*11,.14,.015,3,white)
+ for(let s of [-1,1])B(s*4,0,103,2,7,3,stone?sandstone():red,true)
+ B(0,6,103,10,1.6,3,white)
+ function sandstone(){return 'af8967'}
+ for(let [i,[a,b]] of [[-3,30],[3,44],[-3,60],[3,76],[-3,92],[15,23],[-16,89]].entries())person(a,b,[teal,gold,red,wood][i%4])
+}
+
+function addPeople(era=0){expand(era);people.forEach(([x,z],i)=>{person(x,z,[teal,red,'8870aa',gold,'577855'][i]);walls.push([x-.56,x+.56,z-.56,z+.56])})
 }
 addPeople()
 let world=data,ctx=hardware?null:canvas.getContext('2d')
@@ -426,8 +536,8 @@ ctx.putImageData(im,0,0)}
 let staticBuffer=gl.createBuffer(),dynamic=gl.createBuffer(),count=data.length/6
 gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW)
 function render(buf,n){gl.bindBuffer(gl.ARRAY_BUFFER,buf);for(let a of ['p','c']){let loc=gl.getAttribLocation(program,a);gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,3,gl.FLOAT,false,24,a==='p'?0:12)}gl.drawArrays(gl.TRIANGLES,0,n)}
-let x=0,z=14,yaw=0,pitch=place==="chola"?.22:-.1,first=false,keys={},last=0,drag=null,phase=0,timeout
-function free(a,b){return Math.abs(a)<(place==="pink"?15:8.5)&&Math.abs(b)<20.5&&!walls.some(([l,r,u,v])=>a>l&&a<r&&b>u&&b<v)}
+let x=0,z=49,yaw=0,pitch=-.08,first=false,keys={},last=0,drag=null,phase=0,timeout
+function free(a,b){return (b<16?Math.abs(a)<(place==="pink"?15:8.5)&&b> -20.5:Math.abs(a)<(b<19?8:33)&&b<105)&&!(b>=16&&a>29&&[11,12,23,33,37,45,46,53,54].includes(idx))&&!walls.some(([l,r,u,v])=>a>l&&a<r&&b>u&&b<v)}
 function talkNow(){let p=people.find(([a,b])=>Math.hypot(a-x,b-z)<3.5);note.textContent=record?record[3]+' · '+record[4]:p?p[2]+' · Fictional dialogue — '+p[3]:'Walk closer to someone beside a stall.';clearTimeout(timeout);timeout=setTimeout(()=>note.textContent='',7500)}
 document.querySelector('#talk').onclick=talkNow
 document.querySelector('#view').onclick=function(){first=!first;this.textContent=first?'Third person':'First person'}
@@ -454,7 +564,7 @@ if(place==='delhi'){
     document.title=document.querySelector('strong').textContent='Delhi · '+years[i]
     document.querySelector('small').textContent=['Shahjahanabad','Colonial tram street','Independence era','Contemporary market'][i]+' · Artistic interpretation'
     note.textContent=''
-    data=[];walls=[]
+    data=[];walls=[];mapKey=""
     buildDelhi(i)
     people[0].splice(2,2,...[
       ['Cloth merchant','Feel the weave of this cotton. The dyer tied strips tightly before dipping it in indigo.'],
@@ -463,7 +573,7 @@ if(place==='delhi'){
       ['Shopkeeper','My grandparents sold fabric here. Today I send photographs of new patterns to customers across the country.']
     ][i])
     people[3].splice(2,2,...(i===0?['Scribe','I cut a reed pen at an angle to make both broad and narrow lines.']:['Bookseller','Our shelves carry books in several languages. People stop by to read the headlines.']))
-    addPeople()
+    addPeople(i)
     world=data;count=data.length/6;previous=''
     gl.bindBuffer(gl.ARRAY_BUFFER,staticBuffer)
     gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(world),gl.STATIC_DRAW)
@@ -471,10 +581,40 @@ if(place==='delhi'){
   }
 }
 
+const travel=document.createElement('select')
+travel.id='travel';travel.setAttribute('aria-label','Travel to district')
+travel.innerHTML=districts.map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('')
+document.body.append(travel)
+travel.onchange=()=>{x=0;z=[14,25,50,70,90][+travel.value];yaw=travel.value==='0'?0:Math.PI;pitch=-.11;keys={};note.textContent=''}
+let zone=-1
+const mini=document.createElement('canvas')
+mini.id='mini';mini.width=166;mini.height=260
+mini.title='District map · Gold shows your position'
+document.body.append(mini)
+let mapKey=''
+function locate(){
+ let k=[x,z,yaw,lots.length].join()
+ if(k===mapKey)return
+ mapKey=k
+ const m=mini.getContext('2d')
+ m.fillStyle='#171623db';m.fillRect(0,0,166,260)
+ m.fillStyle='#a78a5d';m.fillRect(80,74,6,174)
+ for(let l of [23,43+(idx%3-1)*3,66-(idx%3-1)*2,89])m.fillRect(20,42+l*2,126,3)
+ m.fillStyle='#e1c69b'
+ for(let [u,v,w,d] of lots)m.fillRect(83+2*u-w,44+2*v-d,2*w,2*d)
+ m.fillStyle='#90c4cb';m.fillRect(67,5,32,69)
+ m.fillStyle='#fff';m.font='13px Georgia';m.fillText('Landmark',5,22)
+ m.save();m.translate(83+2*x,44+2*z);m.rotate(yaw);m.fillStyle='#ffcf58';m.strokeStyle='#21160b';m.beginPath();m.moveTo(0,-10);m.lineTo(7,7);m.lineTo(0,4);m.lineTo(-7,7);m.closePath();m.fill();m.stroke();m.restore()
+}
+
 function loop(t){
+locate()
+let district=z<16?0:z<40?1:z<66?2:z<88?3:4
+if(zone!==district){zone=district;travel.value=String(zone)}
+
 let dt=Math.min(.05,(t-last)/1000);last=t
 yaw+=dt*1.8*((keys.arrowright||0)-(keys.arrowleft||0))
-let f=(keys.w||keys.arrowup||0)-(keys.s||keys.arrowdown||0),r=(keys.d||0)-(keys.a||0),s=sin(yaw),c=cos(yaw),v=dt*3.6/Math.max(1,Math.hypot(f,r))
+let f=(keys.w||keys.arrowup||0)-(keys.s||keys.arrowdown||0),r=(keys.d||0)-(keys.a||0),s=sin(yaw),c=cos(yaw),v=dt*(keys.shift?10:4.8)/Math.max(1,Math.hypot(f,r))
 let a=x+(f*s+r*c)*v,b=z+(r*s-f*c)*v;if(free(a,z))x=a;if(free(x,b))z=b
 let dist=0;if(!first)while(dist<3.1&&free(x-s*(dist+.1),z+c*(dist+.1)))dist+=.1
 if(!hardware){cpu(dist,s,c,f||r,dt);requestAnimationFrame(loop);return}
@@ -495,5 +635,5 @@ if(idx>=0){
  a.title=events[i][2]+' · '+events[i][0]
  bar.append(a)}
  document.body.append(bar)
- if(record){document.querySelector('#talk').textContent='History';document.querySelector('footer span').textContent='WASD to walk · Drag to look · E for history'}
+ if(record){document.querySelector('#talk').textContent='History';document.querySelector('footer span').textContent='WASD · Shift to run · Drag to look · E for history'}
 }

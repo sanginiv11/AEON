@@ -322,5 +322,20 @@ cv.addEventListener('pointermove',e=>{
 })
 cv.addEventListener('pointerleave',()=>tip.hidden=true)
 cv.addEventListener('pointerdown',()=>tip.hidden=true)
-$('#west').onclick=()=>{scaleGlobe(3.3);atlas(pins.find(v=>v.code==='US'&&v.name==='Chicago'));let f=$('#findPlace');f.value='North America';f.oninput()}
-$('#east').onclick=()=>{show('<h1>Water in the desert</h1><p>Dholavira · c. 2500 BCE</p><p>Harappan builders collected seasonal runoff in reservoirs. Look for the stepped edges as you cross the causeway. How would you reach the water as its level fell?</p><a class="visit" href="delhi.html?scene=stone&year=-2500">Walk through Dholavira</a>')}
+// Four fluted shafts beneath stationary capitals. The flutes move around
+// the cylinder using a repeated brass and lapis texture.
+for(const left of [2,16.875,77.125,92]){
+ const shaft=document.createElement('div')
+ shaft.className='shaft'
+ shaft.style.left=left+'%'
+ shaft.setAttribute('aria-hidden','true')
+ const drum=document.createElement('div')
+ drum.className='drum'
+ for(let i=0;i<16;i++){
+  const face=document.createElement('span')
+  face.style.transform='rotateY('+i*22.5+'deg) translateZ(2.92vw)'
+  drum.append(face)
+ }
+ shaft.append(drum)
+ stageEl.insertBefore(shaft,stageEl.firstChild)
+}

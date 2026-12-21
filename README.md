@@ -13,3 +13,7 @@ The architecture and dialogues are artistic interpretations. The historical and 
 ## Delhi time travel
 
 Use the slider in Shahjahanabad to switch between 1650, 1911, 1947 and 2026 without losing your position. These scenes imagine changes along a shared street, with no claim of exact historical geography. The 1991 scenario compares two compound-growth paths using adjustable assumptions.
+
+## City districts
+
+Each India walk starts in a larger settlement. Use the district selector to visit the original landmark or explore the connecting streets on foot. The gold minimap pointer follows your heading. Hold Shift while walking to run. The neighbourhoods are procedural illustrations, and the map is schematic.

@@ -9,7 +9,59 @@ let map
 img.onload=()=>{let t=document.createElement('canvas');t.width=img.width;t.height=img.height;let c=t.getContext('2d');c.drawImage(img,0,0);map=c.getImageData(0,0,t.width,t.height).data;draw()}
 img.src='map.png'
 function coords(a,b,z){let l=lat*rad;return [Math.asin(Math.min(1,Math.max(-1,b*Math.cos(l)+z*Math.sin(l))))/rad,(lon+Math.atan2(a,z*Math.cos(l)-b*Math.sin(l))/rad+540)%360-180]}
+// A close view uses Web Mercator. Fetch only the visible tiles once motion settles.
+const tiles=new Map(),credit=$('#credit')
+let detail=null,tileTimer,settled=''
+function merc(p){return .5-Math.asinh(Math.tan(Math.max(-85.0511,Math.min(85.0511,p))*rad))/(2*Math.PI)}
+function unmerc(y){return Math.atan(Math.sinh(Math.PI*(1-2*y)))/rad}
+function detailedMap(){
+ detail=null
+ credit.hidden=true
+ if(zoom<3||Math.abs(lat)>84){clearTimeout(tileTimer);return false}
+ const size=2*Math.PI*280*zoom*Math.cos(lat*rad)
+ const level=Math.max(2,Math.min(18,Math.round(Math.log2(size/256))))
+ const count=2**level,side=size/count,cx=(lon/360+.5)*count,cy=merc(lat)*count
+ const key=[lat,lon,zoom].join()
+ if(settled!==key){
+  clearTimeout(tileTimer)
+  tileTimer=setTimeout(()=>{settled=key;redraw()},250)
+ }
+ const batch=[]
+ let loading=false
+ for(let j=Math.floor(cy-280/side);j<=Math.floor(cy+280/side);j++)
+ for(let i=Math.floor(cx-280/side);i<=Math.floor(cx+280/side);i++){
+  const x=280+(i-cx)*side,y=280+(j-cy)*side
+  if(Math.hypot(Math.max(0,x-280,280-x-side),Math.max(0,y-280,280-y-side))>280)continue
+  if(j<0||j>=count)return false
+  const path=level+'/'+((i%count+count)%count)+'/'+j+'.png'
+  let tile=tiles.get(path)
+  if(!tile){
+   if(settled!==key)return false
+   tile=new Image()
+   tile.onload=tile.onerror=()=>{if(zoom>=3)redraw()}
+   tile.src='https://tile.openstreetmap.org/'+path
+   tiles.set(path,tile)
+  }else{tiles.delete(path);tiles.set(path,tile)}
+  if(!tile.complete||!tile.naturalWidth)loading=true
+  batch.push({x,y,tile})
+ }
+ while(tiles.size>96)tiles.delete(tiles.keys().next().value)
+ if(loading)return false
+ detail={size,center:merc(lat)}
+ credit.hidden=false
+ if(cv.width!==1120)cv.width=cv.height=1120
+ ctx.setTransform(2,0,0,2,0,0)
+ ctx.imageSmoothingQuality='high'
+ for(const {x,y,tile} of batch){
+  const l=Math.round(x*2)/2,t=Math.round(y*2)/2
+  ctx.drawImage(tile,l,t,Math.round((x+side)*2)/2-l,Math.round((y+side)*2)/2-t)
+ }
+ markers()
+ return true
+}
 function draw(){
+if(detailedMap())return
+if(cv.width!==560)cv.width=cv.height=560
 if(!map)return
 for(let [k,a,b,z] of pixels){
 let [p,q]=coords(a/zoom,b/zoom,zoom===1?z:Math.sqrt(1-(a*a+b*b)/(zoom*zoom))),m=4*(Math.min(img.height-1,Math.floor((90-p)/180*img.height))*img.width+Math.floor((180+q)/360*img.width)),v=frame.data,f=.79+.23*b-.15*a,h=135*(1-z)**4
@@ -155,28 +207,81 @@ ES Barcelona 41.39 2.17`.split('\n')){
 const priority='Mumbai Delhi Kolkata Chennai Bengaluru Hyderabad Pune Ahmedabad Jaipur Kochi London Tokyo Paris Chicago Sydney Beijing Singapore'.split(' ')
 const rank=o=>priority.includes(o.name)?priority.indexOf(o.name):100
 pins.sort((a,b)=>rank(a)-rank(b))
-const slider=$('#era'), stops=events.map((walk,i)=>({
- code:'IN',name:walk[2],p:indianPoints[i][0],q:indianPoints[i][1],walks:[walk]
-})).sort((a,b)=>a.walks[0][0]-b.walks[0][0])
-let momentPin=null
-slider.max=slider.value=stops.length
-function changeEra(){
- momentPin=stops[+slider.value]||null
- focusPin=null
- let label='Modern Earth'
- if(momentPin){
-  const [year,,city,title]=momentPin.walks[0]
-  label=(year<0?-year+' BCE':year+' CE')+' · '+city+' · '+title
+const records=[
+['India','1950','Constitution of India','The Constitution came into force on 26 January, establishing India as a republic.','https://legislative.gov.in/constitution-of-india/'],
+['United States','1791','Bill of Rights','The first ten amendments were ratified on 15 December. They include protections for speech and religious freedom.','https://www.archives.gov/founding-docs/bill-of-rights'],
+['Japan','1947','Constitution of Japan','The postwar constitution took effect on 3 May. It placed sovereignty with the people.','https://japan.kantei.go.jp/constitution_and_government_of_japan/constitution_e.html'],
+['France','1958','Fifth Republic','The Constitution of 4 October established the Fifth Republic.','https://www.conseil-constitutionnel.fr/en'],
+['South Africa','1996','Constitution of South Africa','Nelson Mandela signed the Constitution in December. Most provisions took effect in February 1997.','https://www.justice.gov.za/constitution/'],
+['India','1991','Economic reforms','India eased industrial licensing and began opening more sectors to foreign investment.','https://www.rbi.org.in/']]
+const slider=$('#era'),byYear=new Map()
+function remember(year,code,name,p,q,title,walk,summary=''){
+ year=Number(year)
+ if(!byYear.has(year))byYear.set(year,[])
+ byYear.get(year).push({year,code,name,p,q,title,walk,summary,walks:walk?[walk]:[]})
+}
+events.forEach(([year,,city,title,summary,scene],i)=>remember(year,'IN',city,...indianPoints[i],title,'delhi.html?scene='+scene+'&year='+year,summary))
+const capitals=[['IN',28.61,77.21],['US',39.95,-75.17],['JP',35.68,139.69],['FR',48.86,2.35],['ZA',-33.92,18.42]]
+archiveWalks.forEach(([,scene,city,year,title],i)=>{
+ const [code,p,q]=capitals[i]
+ remember(year,code,city,p,q,records[i][2],'delhi.html?scene='+scene,records[i][3])
+})
+for(const [code,items] of Object.entries(milestones)){
+ for(const line of items){
+  const year=parseInt(line),title=line.slice(line.indexOf(' ')+1)
+  const [p,q]=places[code]
+  remember(year,code,names.of(code),p,q,title,null,code==='IN'&&year===1991?records[5][3]:'')
  }
+}
+const stops=[...byYear.keys()].sort((a,b)=>a-b)
+let momentPin=null,yearPins=[]
+slider.max=stops.length;slider.value=slider.max
+function selectMoment(o){
+ momentPin=o;focusPin=null
+ if(o){lat=o.p;lon=o.q}
+ else{lat=20;lon=45}
+ scaleGlobe(1)
+}
+function changeEra(){
+ const year=stops[+slider.value]
+ yearPins=byYear.get(year)||[]
+ selectMoment(yearPins[0]||null)
+ const date=year<0?-year+' BCE':year+' CE'
+ const label=!momentPin?'Modern Earth':date+' · '+(yearPins.length===1?momentPin.name+' · '+momentPin.title:yearPins.length+' events worldwide')
  $('#eraLabel').textContent=label
  slider.setAttribute('aria-valuetext',label)
- $('#explore').textContent=momentPin?'Enter this walk':'✧  Explore Earth'
- lat=momentPin?.p??20;lon=momentPin?.q??45
- scaleGlobe(momentPin?5:1)
+ $('#explore').textContent=!momentPin?'✧  Explore Earth':yearPins.length===1?'View event':'View all '+yearPins.length+' events'
 }
 slider.oninput=changeEra
+for(const direction of [-1,1]){
+ const step=document.createElement('button')
+ step.textContent=direction<0?'‹':'›'
+ step.setAttribute('aria-label',direction<0?'Previous year':'Next year')
+ step.onclick=()=>{slider.value=+slider.value+direction;changeEra()}
+ slider.insertAdjacentElement(direction<0?'beforebegin':'afterend',step)
+}
 $('#today').onclick=()=>{slider.value=slider.max;changeEra()}
+function yearList(pin){
+ const year=momentPin.year
+ show('<h1>World events · '+(year<0?-year+' BCE':year+' CE')+'</h1><small>Selected records for this year. Country markers are approximate. Map geography is modern.</small><section></section>')
+ for(const o of yearPins){
+  const row=document.createElement('div');row.className='event'
+  const b=document.createElement('h2')
+  b.textContent=o.name+(o.walk?' · '+names.of(o.code):'')
+  const p=document.createElement('p');p.textContent=o.title
+  row.append(b,p)
+  if(o.summary){const detail=document.createElement('small');detail.textContent=o.summary;row.append(detail)}
+  if(o.walk){const a=document.createElement('a');a.href=o.walk;a.className='visit';a.textContent='Enter 3D walk →';row.append(a)}
+  const locate=document.createElement('button');locate.textContent='Show on Earth'
+  locate.onclick=()=>{dlg.close();selectMoment(o)}
+  row.append(locate);$('article section').append(row)
+  if(o===pin)row.dataset.focus='true'
+ }
+ dlg.scrollTop=0
+ if(pin)$('article [data-focus]')?.scrollIntoView({block:'nearest'})
+}
 function project(o){
+ if(detail)return [280+((o.q-lon+540)%360-180)*detail.size/360,280+(merc(o.p)-detail.center)*detail.size]
  const u=o.p*rad,l=(o.q-lon)*rad,w=lat*rad
  if(Math.sin(u)*Math.sin(w)+Math.cos(u)*Math.cos(l)*Math.cos(w)<=0)return null
  return [280+280*zoom*Math.cos(u)*Math.sin(l),280-280*zoom*(Math.sin(u)*Math.cos(w)-Math.cos(u)*Math.cos(l)*Math.sin(w))]
@@ -185,7 +290,7 @@ function markers(){
  visible=[]
  const boxes=[]
  const active=document.body.classList.contains('atlas')?focusPin:null
- for(let o of (momentPin?[momentPin]:[active,...pins])){
+ for(let o of (momentPin?[momentPin,...yearPins]:[active,...pins])){
   if(!o)continue
   let xy=project(o);if(!xy)continue
   let [x,y]=xy
@@ -195,7 +300,7 @@ function markers(){
   ctx.beginPath();ctx.arc(x,y,o===active?10:o.walks.length?6:4,0,7)
   ctx.fillStyle=o===active?'white':o.walks.length?'#ffd16b':'#93e3fa'
   ctx.strokeStyle='#071933';ctx.lineWidth=3;ctx.fill();ctx.stroke()
-  if(active||boxes.length>=12||(!momentPin&&zoom<2&&rank(o)>5))continue
+  if(active||detail&&!momentPin||boxes.length>=12||(!momentPin&&zoom<2&&rank(o)>5))continue
   ctx.font='bold 19px Georgia'
   ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='#041022';ctx.fillStyle='#fff2cd'
    const w=ctx.measureText(o.name).width
@@ -216,7 +321,7 @@ function markers(){
  }
 }
 function redraw(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;draw()})}}
-function scaleGlobe(value){zoom=Math.max(1,Math.min(24,value));$('#scale').textContent=+zoom.toFixed(1)+'×';redraw()}
+function scaleGlobe(value){zoom=Math.max(1,Math.min(512,value));$('#scale').textContent=+zoom.toFixed(1)+'×';redraw()}
 const touches=new Map()
 function distance(){let [a,b]=touches.values();return Math.max(1,Math.hypot(a[0]-b[0],a[1]-b[1]))}
 cv.onwheel=e=>{e.preventDefault();scaleGlobe(zoom*Math.exp(-e.deltaY*.002))}
@@ -242,9 +347,9 @@ cv.onpointerup=e=>{
  let r=cv.getBoundingClientRect(),x=560*(e.clientX-r.left)/r.width,y=560*(e.clientY-r.top)/r.height
  if(Math.hypot(x-280,y-280)>280)return
  let nearest=visible.map(v=>[Math.hypot(v.x-x,v.y-y),v.o]).sort((a,b)=>a[0]-b[0])[0]
- if(nearest&&nearest[0]<17){if(momentPin)return openWalk();if(zoom<2)scaleGlobe(3);return atlas(nearest[1])}
+ if(nearest&&nearest[0]<17){if(momentPin)return yearList(nearest[1]);if(zoom<2)scaleGlobe(3);return atlas(nearest[1])}
  let a=(x-280)/280/zoom,b=(280-y)/280/zoom
- let [p,q]=coords(a,b,Math.sqrt(Math.max(0,1-a*a-b*b)))
+ let [p,q]=detail?[unmerc(detail.center+(y-280)/detail.size),(lon+(x-280)*360/detail.size+540)%360-180]:coords(a,b,Math.sqrt(Math.max(0,1-a*a-b*b)))
  lon=q;lat=p;scaleGlobe(zoom*1.6)
 }
 $('#plus').onclick=()=>scaleGlobe(zoom*1.6)
@@ -285,19 +390,8 @@ function atlas(o){
  $('#read').onclick=()=>enter(2,names.of(selected))
  dlg.scrollTop=0
 }
-function openWalk(){
- const [year,,,,,scene]=momentPin.walks[0]
- location.href='delhi.html?scene='+encodeURIComponent(scene)+'&year='+year
-}
-$('#explore').onclick=()=>momentPin?openWalk():atlas(focusPin||pins.find(p=>p.name==='Delhi'))
+$('#explore').onclick=()=>momentPin?yearList():atlas(focusPin||pins.find(p=>p.name==='Delhi'))
 $('#close').onclick=reset;dlg.oncancel=e=>{e.preventDefault();reset()}
-const records=[
-['India','1950','Constitution of India','The Constitution came into force on 26 January, establishing India as a republic.','https://legislative.gov.in/constitution-of-india/'],
-['United States','1791','Bill of Rights','The first ten amendments were ratified on 15 December. They include protections for speech and religious freedom.','https://www.archives.gov/founding-docs/bill-of-rights'],
-['Japan','1947','Constitution of Japan','The postwar constitution took effect on 3 May. It placed sovereignty with the people.','https://japan.kantei.go.jp/constitution_and_government_of_japan/constitution_e.html'],
-['France','1958','Fifth Republic','The Constitution of 4 October established the Fifth Republic.','https://www.conseil-constitutionnel.fr/en'],
-['South Africa','1996','Constitution of South Africa','Nelson Mandela signed the Constitution in December. Most provisions took effect in February 1997.','https://www.justice.gov.za/constitution/'],
-['India','1991','Economic reforms','India eased industrial licensing and began opening more sectors to foreign investment.','https://www.rbi.org.in/']]
 function walkLink(country){
  const walk=archiveWalks.find(w=>w[0]===country)
  return walk?'<a class="visit" href="delhi.html?scene='+walk[1]+'">Walk through '+walk[2]+' · '+walk[3]+' →</a>':''

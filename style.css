@@ -14,7 +14,7 @@
 @keyframes orbit{to{transform:rotate(360deg)}}
 #orb i:first-child{animation:orbit 65s linear infinite}
 .still *{animation-play-state:paused!important}
-.shaft{position:absolute;top:16%;height:48.5%;width:6%;pointer-events:none;overflow:hidden;background:linear-gradient(90deg,#020615 0%,transparent 35%,#ffd58324 50%,transparent 65%,#03091b 100%)}
+.shaft{position:absolute;top:16%;height:48.5%;border-radius:50% / 1%;width:6%;pointer-events:none;overflow:hidden;background:linear-gradient(90deg,#020615 0%,transparent 35%,#ffd58324 50%,transparent 65%,#03091b 100%)}
 .drum{position:absolute;inset:0;transform-style:preserve-3d;animation:turnShaft 24s linear infinite}
 .drum span{position:absolute;width:20%;left:40%;height:100%;backface-visibility:hidden;background:linear-gradient(90deg,#090e20,#394568 23%,#b9985f 32%,#17213b 42%,#080d1e)}
 .shaft:nth-of-type(even) .drum{animation-direction:reverse}
@@ -23,3 +23,12 @@
 @keyframes flute{to{background-position:100% 0}}
 .still .shaft:before{animation-play-state:paused}
 @media(max-aspect-ratio:14/10){#motion{bottom:9%;padding:8px;font-size:13px}}
+
+footer{bottom:1%;display:grid;gap:0;width:min(540px,96vw);left:50%;transform:translateX(-50%);justify-content:stretch;text-align:center;text-shadow:0 1px 4px #000}
+footer div{display:flex;align-items:center;gap:10px}
+footer span:first-child{display:inline;white-space:nowrap}
+#era{min-width:0;flex:1;height:26px;accent-color:#e4b86c;padding:0;margin:0}
+#eraLabel{color:#ffdfa6;font:16px Georgia}
+#today{padding:5px;color:#ffdfa6;text-decoration:underline}
+.atlas footer{display:none}
+@media(max-width:760px),(max-height:650px){#eraLabel{font-size:13px}footer{bottom:0}#motion,.city{bottom:12%}#explore{padding:7px 12px}}

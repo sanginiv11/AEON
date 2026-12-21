@@ -25,12 +25,35 @@ function pin(code,name,p,q,walk){
 }
 const indianPoints=[
 [23.89,70.22],[20.19,85.84],[23.48,77.74],[25.61,85.14],[26.15,91.74],[33.75,75.22],[10.78,79.13],[34.22,77.17],[28.61,77.21],[26.94,94.77],[15.34,76.46],[11.26,75.78],[15.5,73.91],[15.34,76.46],[29.39,76.97],[27.09,77.66],[17.39,78.49],[28.61,77.21],[18.23,73.45],[27.59,91.86],[26.91,75.79],[18.52,73.86],[23.78,88.26],[11.94,79.81],[31.62,74.88],[20.18,85.62],[25.5,91.6],[24.87,87.59],[28.98,77.71],[28.61,77.21],[19.08,72.88],[24.82,93.94],[22.57,88.36],[11.67,92.74],[19.1,82.02],[31.62,74.88],[17.7,82.3],[20.89,72.8],[30.8,78.2],[19.08,72.88],[28.61,77.21],[31.1,77.17],[23.83,91.28],[28.61,77.21],[30.73,76.78],[10.57,72.64],[15.49,73.83],[25.67,94.11],[27.33,88.61],[23.73,92.72],[28.61,77.21],[23.34,85.31],[17.39,78.49],[20.4,72.83],[13.73,80.23]]
-events.forEach((e,i)=>pin('IN',e[1]==='Delhi'?'Delhi':e[2],...indianPoints[i],e))
+events.forEach((e,i)=>pin('IN',({Bombay:'Mumbai',Calcutta:'Kolkata',Pataliputra:'Patna',Pondicherry:'Puducherry',Shahjahanabad:'Delhi'})[e[2]]||e[2],...indianPoints[i],e))
 for(let k of codes){
  let [p,q,z]=places[k]
  pin(k,z.split('/').pop().replaceAll('_',' '),p,q)
 }
-for(let row of `IN Chennai 13.08 80.27
+for(let row of `IN Surat 21.17 72.83
+IN Nagpur 21.15 79.09
+IN Nashik 20 73.79
+IN Thane 19.22 72.98
+IN Navi_Mumbai 19.03 73.03
+IN Vadodara 22.31 73.18
+IN Indore 22.72 75.86
+IN Rajkot 22.3 70.8
+IN Kanpur 26.45 80.33
+IN Noida 28.54 77.39
+IN Gurugram 28.46 77.03
+IN Dehradun 30.32 78.03
+IN Guwahati 26.14 91.74
+IN Bhubaneswar 20.3 85.82
+IN Visakhapatnam 17.69 83.22
+IN Coimbatore 11 76.96
+IN Madurai 9.93 78.12
+IN Thiruvananthapuram 8.52 76.94
+IN Raipur 21.25 81.63
+IN Jodhpur 26.24 73.02
+IN Mangaluru 12.91 74.86
+IN Ludhiana 30.9 75.85
+IN Jammu 32.73 74.86
+IN Chennai 13.08 80.27
 IN Bengaluru 12.97 77.59
 IN Jabalpur 23.18 79.95
 IN Varanasi 25.32 82.97
@@ -129,6 +152,30 @@ RU Moscow 55.75 37.62
 ES Barcelona 41.39 2.17`.split('\n')){
  let [k,n,p,q]=row.split(' ');pin(k,n.replaceAll('_',' '),+p,+q)
 }
+const priority='Mumbai Delhi Kolkata Chennai Bengaluru Hyderabad Pune Ahmedabad Jaipur Kochi London Tokyo Paris Chicago Sydney Beijing Singapore'.split(' ')
+const rank=o=>priority.includes(o.name)?priority.indexOf(o.name):100
+pins.sort((a,b)=>rank(a)-rank(b))
+const slider=$('#era'), stops=events.map((walk,i)=>({
+ code:'IN',name:walk[2],p:indianPoints[i][0],q:indianPoints[i][1],walks:[walk]
+})).sort((a,b)=>a.walks[0][0]-b.walks[0][0])
+let momentPin=null
+slider.max=slider.value=stops.length
+function changeEra(){
+ momentPin=stops[+slider.value]||null
+ focusPin=null
+ let label='Modern Earth'
+ if(momentPin){
+  const [year,,city,title]=momentPin.walks[0]
+  label=(year<0?-year+' BCE':year+' CE')+' · '+city+' · '+title
+ }
+ $('#eraLabel').textContent=label
+ slider.setAttribute('aria-valuetext',label)
+ $('#explore').textContent=momentPin?'Enter this walk':'✧  Explore Earth'
+ lat=momentPin?.p??20;lon=momentPin?.q??45
+ scaleGlobe(momentPin?5:1)
+}
+slider.oninput=changeEra
+$('#today').onclick=()=>{slider.value=slider.max;changeEra()}
 function project(o){
  const u=o.p*rad,l=(o.q-lon)*rad,w=lat*rad
  if(Math.sin(u)*Math.sin(w)+Math.cos(u)*Math.cos(l)*Math.cos(w)<=0)return null
@@ -137,7 +184,7 @@ function project(o){
 function markers(){
  visible=[]
  const active=document.body.classList.contains('atlas')?focusPin:null
- for(let o of [active,...pins]){
+ for(let o of (momentPin?[momentPin]:[active,...pins])){
   if(!o)continue
   let xy=project(o);if(!xy)continue
   let [x,y]=xy
@@ -146,6 +193,22 @@ function markers(){
   ctx.beginPath();ctx.arc(x,y,o===active?10:o.walks.length?6:4,0,7)
   ctx.fillStyle=o===active?'white':o.walks.length?'#ffd16b':'#93e3fa'
   ctx.strokeStyle='#071933';ctx.lineWidth=3;ctx.fill();ctx.stroke()
+ }
+ if(!active){
+  const boxes=[]
+  ctx.font='bold 19px Georgia'
+  ctx.lineWidth=5;ctx.lineJoin='round';ctx.strokeStyle='#041022';ctx.fillStyle='#fff2cd'
+  for(const {o,x,y} of visible){
+   if(!momentPin&&zoom<2&&rank(o)>5)continue
+   const w=ctx.measureText(o.name).width
+   for(const [l,t] of [[x+10,y-10],[x-w-10,y-10],[x-w/2,y-33],[x-w/2,y+11]]){
+    if([l,l+w].some(u=>Math.hypot(u-280,Math.abs(t+10-280)+11)>276))continue
+    if(boxes.some(([a,b,r])=>l<r+5&&l+w>a-5&&Math.abs(t-b)<24))continue
+    if(visible.some(v=>v.x>l-8&&v.x<l+w+8&&Math.abs(v.y-t-10)<18))continue
+    ctx.strokeText(o.name,l,t+16);ctx.fillText(o.name,l,t+16);boxes.push([l,t,l+w]);break
+   }
+   if(boxes.length>=12)break
+  }
  }
  let a=visible[0]
  if(active&&a?.o===active){
@@ -182,14 +245,14 @@ cv.onpointerup=e=>{
  let r=cv.getBoundingClientRect(),x=560*(e.clientX-r.left)/r.width,y=560*(e.clientY-r.top)/r.height
  if(Math.hypot(x-280,y-280)>280)return
  let nearest=visible.map(v=>[Math.hypot(v.x-x,v.y-y),v.o]).sort((a,b)=>a[0]-b[0])[0]
- if(nearest&&nearest[0]<17){if(zoom<2)scaleGlobe(3);return atlas(nearest[1])}
+ if(nearest&&nearest[0]<17){if(momentPin)return openWalk();if(zoom<2)scaleGlobe(3);return atlas(nearest[1])}
  let a=(x-280)/280/zoom,b=(280-y)/280/zoom
  let [p,q]=coords(a,b,Math.sqrt(Math.max(0,1-a*a-b*b)))
  lon=q;lat=p;scaleGlobe(zoom*1.6)
 }
 $('#plus').onclick=()=>scaleGlobe(zoom*1.6)
 $('#minus').onclick=()=>scaleGlobe(zoom/1.6)
-$('#scale').onclick=()=>{lat=focusPin?.p??20;lon=focusPin?.q??45;scaleGlobe(1)}
+$('#scale').onclick=()=>{lat=momentPin?.p??focusPin?.p??20;lon=momentPin?.q??focusPin?.q??45;scaleGlobe(1)}
 const titles=['Observatory','Archive','History','Simulation']
 function reset(){clearTimeout(timer);dlg.close();document.body.className='';room=0;walker.style.transition='';x=50;y=10;move();draw();highlight()}
 function highlight(){[...nav.children].forEach((b,i)=>b.classList.toggle('active',i===room))}
@@ -221,11 +284,15 @@ function atlas(o){
  list();input.oninput=list
  s.onchange=()=>{if(s.value!=='')atlas(pins[s.value])}
  input.onkeydown=e=>{if(e.key==='Enter'&&s.length)atlas(pins[s.value||s.options[1]?.value])}
- $('section').innerHTML=o.walks.map(([y,r,c,t,p,w])=>'<a class="visit" href="delhi.html?scene='+w+'&year='+y+'">'+(y<0?-y+' BCE':y)+' · '+t+'</a>').join('')+(selected==='IN'?'<a href="india.html">All India walks</a>':'')+'<button id=read>Country history</button><small>Gold pins have 3D walks. Blue pins mark other places. Locations are approximate on this illustrated globe.</small>'
+ $('section').innerHTML=o.walks.map(([y,r,c,t,p,w])=>'<a class="visit" href="delhi.html?scene='+w+'&year='+y+'">'+(y<0?-y+' BCE':y)+' · '+c+' · '+t+'</a>').join('')+(selected==='IN'?'<a href="india.html">All India walks</a>':'')+'<button id=read>Country history</button><small>Gold pins have 3D walks. Blue pins mark other places. Locations are approximate on this illustrated globe.</small>'
  $('#read').onclick=()=>enter(2,names.of(selected))
  dlg.scrollTop=0
 }
-$('#explore').onclick=()=>atlas(focusPin||pins.find(p=>p.name==='Delhi'))
+function openWalk(){
+ const [year,,,,,scene]=momentPin.walks[0]
+ location.href='delhi.html?scene='+encodeURIComponent(scene)+'&year='+year
+}
+$('#explore').onclick=()=>momentPin?openWalk():atlas(focusPin||pins.find(p=>p.name==='Delhi'))
 $('#close').onclick=reset;dlg.oncancel=e=>{e.preventDefault();reset()}
 const records=[
 ['India','1950','Constitution of India','The Constitution came into force on 26 January, establishing India as a republic.','https://legislative.gov.in/constitution-of-india/'],
@@ -259,7 +326,7 @@ function enter(i,f=''){reset();if(!i)return;room=i;highlight();walker.style.tran
 titles.forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>enter(i);nav.append(b)})
 function move(){walker.style.left=x+'%';walker.style.bottom=y+'%';walker.style.transform='translateX(-50%) scale('+(1-(y-10)/55)+')';walker.style.transformOrigin='bottom'}
 $('#help').onclick=()=>{reset();show('<h1>Controls</h1>Drag Earth to rotate it. Click a location to open the atlas.<p>Move with WASD or arrow keys. Walk forward on the left for Archive, middle for History or right for Simulation. Press E to enter or use the navigation above.</p>Press Escape to return.')}
-onkeydown=e=>{if(e.key==='Escape')return reset();if(dlg.open)return;let k=e.key.toLowerCase();if(k==='e')return enter(x<35?1:x>65?3:2);x=Math.max(7,Math.min(93,x+(['d','arrowright'].includes(k)-['a','arrowleft'].includes(k))*3));y=Math.max(4,y+(['w','arrowup'].includes(k)-['s','arrowdown'].includes(k))*2);move();if(y>=31)enter(x<35?1:x>65?3:2)}
+onkeydown=e=>{if(e.key==='Escape')return reset();if(dlg.open||e.target===slider)return;let k=e.key.toLowerCase();if(k==='e')return enter(x<35?1:x>65?3:2);x=Math.max(7,Math.min(93,x+(['d','arrowright'].includes(k)-['a','arrowleft'].includes(k))*3));y=Math.max(4,y+(['w','arrowup'].includes(k)-['s','arrowdown'].includes(k))*2);move();if(y>=31)enter(x<35?1:x>65?3:2)}
 highlight()
 function paint(){
 let bg=document.createElement('canvas'),w=bg.width=1920,h=bg.height=1080,c=bg.getContext('2d')
@@ -271,7 +338,16 @@ for(let j of [-1,1]){c.save();c.translate(960,0);c.scale(j,1)
 for(let x of [540,810]){
 c.fillStyle='#080e20';c.strokeStyle='#af8c59';c.lineWidth=3;c.fillRect(x,0,115,830)
 for(let a of [0,8,26,60,93,110]){c.fillStyle=a===8?'#866242':'#24304a';c.fillRect(x+a,0,5,830)}
-for(let y of [135,148,700,760,785,820]){c.fillStyle='#16192b';c.fillRect(x-20,y,155,25);c.strokeRect(x-20,y,155,25)}
+// Curved brass collars with a shared cylindrical highlight.
+for(const [y,r,h] of [[143,65,13],[157,61,7],[697,61,8],[708,65,14],[791,61,9],[806,66,19]]){
+ const mid=x+57.5
+ const metal=c.createLinearGradient(mid-r,0,mid+r,0)
+ ;['#100e1a','#97653a','#ffe4a0','#a37446','#39283a','#080e20'].forEach((v,i)=>metal.addColorStop(i/5,v))
+ c.beginPath();c.moveTo(mid-r,y)
+ c.bezierCurveTo(mid-r,y+13,mid+r,y+13,mid+r,y)
+ c.lineTo(mid+r,y+h);c.bezierCurveTo(mid+r,y+h+13,mid-r,y+h+13,mid-r,y+h)
+ c.closePath();c.fillStyle=metal;c.fill()
+}
 c.beginPath();c.arc(0,635,x,Math.PI*1.5,Math.PI*2);c.lineWidth=23;c.strokeStyle='#101527';c.stroke();c.lineWidth=2;c.strokeStyle='#be995b';c.stroke()
 let l=c.createRadialGradient(x+57,530,0,x+57,530,160);l.addColorStop(0,'#fff4c5');l.addColorStop(.12,'#f8a43699');l.addColorStop(1,'#e97e2400');c.fillStyle=l;c.fillRect(x-110,370,330,320);c.fillStyle='#ffe3a6';c.fillRect(x+52,489,10,80)}
 c.restore()}
@@ -310,7 +386,7 @@ for(let type of ['pointerdown','pointermove','wheel'])cv.addEventListener(type,(
 let lastSpin=performance.now()
 setInterval(()=>{
  const now=performance.now(),dt=Math.min(now-lastSpin,150);lastSpin=now
- if(paused||document.hidden||dlg.open||touches.size||zoom>1||Date.now()<restUntil||cv.matches(':hover'))return
+ if(momentPin||paused||document.hidden||dlg.open||touches.size||zoom>1||Date.now()<restUntil||cv.matches(':hover'))return
  lon=(lon+dt*.003+360)%360;redraw()
 },85)
 const tip=$('#pinTip')
@@ -324,7 +400,7 @@ cv.addEventListener('pointerleave',()=>tip.hidden=true)
 cv.addEventListener('pointerdown',()=>tip.hidden=true)
 // Four fluted shafts beneath stationary capitals. The flutes move around
 // the cylinder using a repeated brass and lapis texture.
-for(const left of [2,16.875,77.125,92]){
+for(const left of [1.948,16.01,77.99,92.052]){
  const shaft=document.createElement('div')
  shaft.className='shaft'
  shaft.style.left=left+'%'
